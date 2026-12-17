@@ -52,14 +52,14 @@ test_that("log_f prior: larger m shrinks slopes more toward 0", {
 })
 
 test_that("ridge prior: converges and returns named coefs", {
-  fit <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = ridge())
+  fit <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = bayes_ridge())
   expect_s3_class(fit, "bpmfit")
   expect_false(anyNA(coef(fit)))
   expect_named(coef(fit), c("(Intercept)", "x1", "x2"))
 })
 
 test_that("vcov is symmetric and positive definite for all priors", {
-  priors <- list(flat(), jeffreys(), log_f(m = 2), ridge())
+  priors <- list(flat(), jeffreys(), log_f(m = 2), bayes_ridge())
   for (pr in priors) {
     fit <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = pr)
     V   <- vcov(fit)
@@ -86,7 +86,7 @@ test_that("fit_method tag is set correctly for each prior", {
   expect_equal(bpmfit(y ~ x1, data = toy, family = "binomial", prior = flat())$fit_method,     "glm")
   expect_equal(bpmfit(y ~ x1, data = toy, family = "binomial", prior = jeffreys())$fit_method, "brglmFit")
   expect_equal(bpmfit(y ~ x1, data = toy, family = "binomial", prior = log_f())$fit_method,    "data_augmentation")
-  expect_equal(bpmfit(y ~ x1, data = toy, family = "binomial", prior = ridge())$fit_method,   "mgcv_ridge")
+  expect_equal(bpmfit(y ~ x1, data = toy, family = "binomial", prior = bayes_ridge())$fit_method,   "mgcv_ridge")
 })
 
 test_that("coef() and vcov() on bpm object match those on bpmfit object", {

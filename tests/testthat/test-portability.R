@@ -22,7 +22,7 @@ test_that("bpmproject survives save/reload and predicts identically", {
 })
 
 test_that("ridge-prior bpmfit survives save/reload and predicts identically", {
-  fit        <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = ridge())
+  fit        <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = bayes_ridge())
   pred_before <- predict(fit, new1)
   tmp <- tempfile(fileext = ".rds")
   on.exit(unlink(tmp), add = TRUE)
@@ -32,7 +32,7 @@ test_that("ridge-prior bpmfit survives save/reload and predicts identically", {
 })
 
 test_that("bpmfit object stores no mgcv/brglm2 class objects", {
-  fit  <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = ridge())
+  fit  <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = bayes_ridge())
   # Check top-level and posterior-level for any gam/brglm class objects
   top_classes  <- unlist(lapply(fit, function(x) class(x)))
   post_classes <- unlist(lapply(fit$posterior, function(x) class(x)))

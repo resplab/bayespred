@@ -61,27 +61,17 @@ fit
 Four priors are available, as constructors or as strings:
 
 ```{r priors}
-sapply(c("flat", "jeffreys", "log_f", "ridge"),
+sapply(c("flat", "jeffreys", "log_f", "bayes_ridge"),
        function(p) coef(bpmfit(FM, data = dev, family = "binomial",
                                prior = p))[["X1"]])
 identical(coef(bpmfit(FM, data = dev, family = "binomial", prior = "jeffreys")),
           coef(bpmfit(FM, data = dev, family = "binomial", prior = jeffreys())))
 ```
 
-The string form is worth preferring for one prior in particular. **survival**
-also exports a function called `ridge()` — its `coxph` penalty term — so if you
-attach both packages, whichever comes second wins:
-
-```{r masking, eval = FALSE}
-library(bayespred)
-library(survival)     # masks bayespred::ridge()
-bpmfit(FM, data = dev, family = "binomial", prior = ridge())
-#> Error in apply(x, 2, ...) : dim(X) must have a positive length
-```
-
-`prior = "ridge"` resolves internally and is immune to this;
-`bayespred::ridge()` also works. Strings take the constructor defaults, so
-use the constructor when you need an argument, as in `log_f(m = 5)`.
+Strings take the constructor defaults, so use the constructor when you need an
+argument, as in `log_f(m = 5)`. The Bayesian ridge prior is `bayes_ridge()`
+(string `"bayes_ridge"` or `"ridge"`); it is not called `ridge()` because
+**survival** exports a function of that name.
 
 ## The deployable object
 

@@ -36,7 +36,7 @@ what a coordinating hub does with the fitted model a site sends it: with
 \eqn{b} and \eqn{V} the fitted coefficients and covariance, the
 likelihood's score and curvature at \eqn{b} are minus the prior's,
 \eqn{g = -\nabla \log p(b)} and \eqn{\Lambda = V^{-1} - [-\nabla^2 \log
-p(b)]}. Exact for these priors; \code{\link[=ridge]{ridge()}} and \code{\link[=jeffreys]{jeffreys()}} cannot be removed
+p(b)]}. Exact for these priors; \code{\link[=bayes_ridge]{bayes_ridge()}} and \code{\link[=jeffreys]{jeffreys()}} cannot be removed
 without the data (use \code{likelihood()} on the \code{bpmfit} at the site). \code{V}
 must be the model-based covariance of the fit under \code{prior}, not a robust
 one.}

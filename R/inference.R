@@ -221,7 +221,7 @@ likelihood.bpmfit <- function(object, data = NULL, time = NULL, refit = FALSE,
 #'   \eqn{b} and \eqn{V} the fitted coefficients and covariance, the
 #'   likelihood's score and curvature at \eqn{b} are minus the prior's,
 #'   \eqn{g = -\nabla \log p(b)} and \eqn{\Lambda = V^{-1} - [-\nabla^2 \log
-#'   p(b)]}. Exact for these priors; [ridge()] and [jeffreys()] cannot be removed
+#'   p(b)]}. Exact for these priors; [bayes_ridge()] and [jeffreys()] cannot be removed
 #'   without the data (use `likelihood()` on the `bpmfit` at the site). `V`
 #'   must be the model-based covariance of the fit under `prior`, not a robust
 #'   one.

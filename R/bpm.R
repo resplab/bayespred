@@ -14,8 +14,8 @@
 #'   `"loglogistic"` for a `Surv()` response. It is checked against the
 #'   response type, so a mismatch is an error rather than a silent default.
 #' @param prior A prior specification created by [flat()], [jeffreys()],
-#'   [log_f()], [ridge()], or [mvnormal()]. The first four may also be given
-#'   as a bare string (`"flat"`, `"jeffreys"`, `"log_f"`, `"ridge"`), in which
+#'   [log_f()], [bayes_ridge()], or [mvnormal()]. The first four may also be given
+#'   as a bare string (`"flat"`, `"jeffreys"`, `"log_f"`, `"bayes_ridge"`), in which
 #'   case the constructor's defaults are used. Default: `log_f(m = 2)`.
 #' @param model Logical. If `TRUE` (default), store the model frame on the
 #'   returned object (used by `predict()` when `newdata` is absent). With
@@ -40,7 +40,7 @@
 #'   \item{`call`}{The matched call.}
 #'   \item{`model`}{The model frame (if `model = TRUE`).}
 #'   \item{`fit_method`}{Internal tag identifying the fitting backend.}
-#'   \item{`prior_fitted`}{For [ridge()]: the prior actually used -- `lambda`
+#'   \item{`prior_fitted`}{For [bayes_ridge()]: the prior actually used -- `lambda`
 #'     (the REML-estimated penalty), the predictors' `center` and `scale`, and
 #'     `precision`, the implied independent normal prior precision of each
 #'     original-scale coefficient (0 for the unpenalised intercept). `NULL` for
@@ -52,7 +52,7 @@
 #' }
 #'
 #' @seealso [predict.bpmfit()], [predict.bpm()], [posterior()],
-#'   [flat()], [jeffreys()], [log_f()], [ridge()], [mvnormal()]
+#'   [flat()], [jeffreys()], [log_f()], [bayes_ridge()], [mvnormal()]
 #'
 #' @examples
 #' set.seed(1)
@@ -131,7 +131,7 @@ bpmfit <- function(formula, data, family,
       call       = cl,
       model      = if (isTRUE(model)) mf else NULL,
       fit_method = fit_result$fit_method,
-      # ridge(): the prior actually used (estimated penalty, scales, and the
+      # bayes_ridge(): the prior actually used (estimated penalty, scales, and the
       # implied per-coefficient precision on the original scale); NULL otherwise
       prior_fitted = fit_result$prior_fitted,
       # The likelihood's own score and curvature at the fitted coefficients,

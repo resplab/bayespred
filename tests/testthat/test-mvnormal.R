@@ -96,7 +96,7 @@ test_that("separation: the fit and its likelihood summary are finite", {
 })
 
 test_that("a bpm can serve as the prior (e.g. the hub's predictive model)", {
-  base <- bpmfit(y ~ x1 + x2, data = toy[1:150, ], family = "binomial", prior = ridge())
+  base <- bpmfit(y ~ x1 + x2, data = toy[1:150, ], family = "binomial", prior = bayes_ridge())
   pr   <- mvnormal(posterior(base))
   expect_equal(pr$mean, coef(base))
   f <- bpmfit(y ~ x1 + x2, data = toy[151:300, ], family = "binomial", prior = pr)

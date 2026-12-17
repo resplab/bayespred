@@ -2,12 +2,12 @@
 % Please edit documentation in R/priors.R
 \name{bridge}
 \alias{bridge}
-\title{Deprecated: use \code{\link[=ridge]{ridge()}}}
+\title{Deprecated: use \code{\link[=bayes_ridge]{bayes_ridge()}}}
 \usage{
 bridge()
 }
 \value{
-The same prior specification as \code{\link[=ridge]{ridge()}}.
+The same prior specification as \code{\link[=bayes_ridge]{bayes_ridge()}}.
 }
 \description{
 \code{bridge()} was the name of the Bayesian Ridge prior in bayespred 0.1.0. It

@@ -21,6 +21,7 @@ S3method(summary,bpm)
 S3method(summary,bpmfit)
 S3method(vcov,bpm)
 S3method(vcov,bpmfit)
+export(bayes_ridge)
 export(bpm)
 export(bpmcheck)
 export(bpmfit)
@@ -32,7 +33,6 @@ export(likelihood)
 export(log_f)
 export(mvnormal)
 export(posterior)
-export(ridge)
 importFrom(stats,
   binomial,
   coef,
