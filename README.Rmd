@@ -46,7 +46,7 @@ birthwt$race <- factor(birthwt$race, levels = 1:3,
 
 # Fit under log-F(2) prior (default)
 fit <- bpmfit(low ~ age + lwt + race + smoke + ht + ui,
-              data = birthwt, prior = log_f(m = 2))
+              data = birthwt, family = "binomial", prior = log_f(m = 2))
 
 # New patient
 new_pt <- data.frame(age = 26, lwt = 130, race = "white",
@@ -63,10 +63,10 @@ predict(fit, new_pt, method="pe") # pe stand for plug-in estimate
 
 # Compare all four priors
 priors <- list(flat = flat(), jeffreys = jeffreys(),
-               logf = log_f(m = 2), ridge = bridge())
+               logf = log_f(m = 2), ridge = ridge())
 sapply(priors, function(p) {
   predict(bpmfit(low ~ age + lwt + race + smoke + ht + ui,
-                 data = birthwt, prior = p), new_pt)
+                 data = birthwt, family = "binomial", prior = p), new_pt)
 })
 ```
 

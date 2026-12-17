@@ -1,3 +1,39 @@
+# bayespred 0.2.0
+
+* Merges the development version (previously `bayespred.dev`).
+* Breaking changes:
+  * `bridge()` is renamed `ridge()`. `bridge()` still works for now but is
+    deprecated. Note that `library(survival)` attached after `bayespred` masks
+    `ridge()`; use `bayespred::ridge()` or the string `"ridge"`.
+  * `bpmfit()` now requires `family`; priors can also be given as strings.
+* New: `bpm()` constructor for coefficients-only deployable objects, and
+  `bpmcheck()` to test compatibility between a model and new data.
+* New: Cox proportional hazards and parametric survival models (flat prior),
+  with predictions at a stated time horizon.
+* Fix: the log-F covariance is now the Laplace covariance at the converged
+  mode (previously evaluated one IRLS step before convergence).
+* Fix: `print()` no longer shows "Prior: Prior:", and `bpmproject()` objects
+  show the user's call.
+
+* New prior `mvnormal(mean, cov)`: a full-covariance Gaussian prior on all
+  coefficients, intercept included, matched to the design-matrix columns by
+  name; `mean` may also be a `bpm` object. Intended for evidence carried over
+  from other populations (e.g. a hub's posterior predictive for a new
+  population). Fitted by penalised IRLS (posterior mode, Laplace covariance; no
+  sampling); finite under separation. Logistic models only for now.
+
+* `likelihood()` no longer refits an unpenalised model by default. For a
+  non-flat prior it now returns the second-order expansion of the
+  log-likelihood at the fitted coefficients, built from the score and
+  curvature that `bpmfit()` stores at fit time (new `likelihood` component).
+  The prior leaves no trace in the result, no data or second fit is needed (so
+  it works with `model = FALSE`), and it exists under separation, where the
+  MLE does not. The list also carries the information form (`at`, `score`,
+  `precision`); when the information matrix is singular, `coefficients` and
+  `vcov` are `NULL` with a warning.
+* `likelihood(refit = TRUE)` restores the previous behaviour: an unpenalised
+  refit returning the MLE and inverse observed information.
+
 # bayespred 0.1.0
 
 * Initial CRAN submission.

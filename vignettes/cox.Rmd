@@ -1,0 +1,155 @@
+---
+title: "Cox proportional hazards models"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Cox proportional hazards models}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+A Cox model carries no intercept and no link: the baseline hazard is left
+unspecified. It therefore cannot be packaged as (mean, covariance, link) until
+a **prediction horizon** is chosen. Once it is, the model becomes
+
+```
+beta_+(t) = ( log H0(t), beta ),    g^-1(eta) = 1 - exp(-exp(eta))
+```
+
+with the complementary log-log link. That is the only extra step; everything
+downstream is the same as for a logistic model.
+
+The example uses the two breast-cancer cohorts that ship with **survival**:
+`rotterdam` develops the model, `gbsg` is the new data.
+
+```{r data}
+library(bayespred)
+library(survival)
+
+# Recurrence-free survival in rotterdam is the earlier of recurrence and death.
+harmonise <- function(x, size, grade, rfstime, status) data.frame(
+  rfstime = rfstime, status = status,
+  age = x$age, meno = x$meno, nodes = x$nodes, hormon = x$hormon,
+  size = factor(size, levels = c("<=20", "20-50", ">50")),
+  grade3 = as.numeric(grade == 3)
+)
+
+dev <- harmonise(rotterdam, as.character(rotterdam$size), rotterdam$grade,
+                 pmin(rotterdam$rtime, rotterdam$dtime),
+                 pmax(rotterdam$recur, rotterdam$death))
+new <- harmonise(gbsg, cut(gbsg$size, c(0, 20, 50, Inf),
+                           labels = c("<=20", "20-50", ">50")),
+                 gbsg$grade, gbsg$rfstime, gbsg$status)
+
+# Same design map on both sides -- same variables, same factor levels, same
+# coding. bpmcheck() compares coefficient vectors and cannot verify provenance.
+FM <- Surv(rfstime, status) ~ age + meno + size + grade3 + nodes + hormon
+TIME <- 1826   # five years
+
+rbind(rotterdam = c(n = nrow(dev), events = sum(dev$status)),
+      gbsg      = c(n = nrow(new), events = sum(new$status)))
+```
+
+Note the covariate definitions had to be reconciled by hand: `rotterdam` codes
+tumour size as a factor and `gbsg` in millimetres, and `rotterdam` has no
+grade-1 patients. Getting this wrong is silent — the coefficient names would
+still match.
+
+## Fitting
+
+```{r fit}
+fit <- bpmfit(FM, data = dev, family = "cox", prior = flat())
+fit
+```
+
+There is no intercept and no `$posterior` yet. Only `flat()` is available for
+Cox: the log-F and Jeffreys priors are logistic-specific.
+
+## Packaging at a horizon
+
+`time` goes on the extractor, not the fit, so one fit packages at as many
+horizons as wanted without refitting:
+
+```{r package}
+m5 <- posterior(fit, time = TIME)
+round(coef(m5), 4)
+c(H0_5y = m5$H0, link = m5$family$link)
+```
+
+The first coefficient is named `"(Intercept)"` so the object behaves like any
+other `bpm`; for a Cox model it is `log H0(t)`. Its variance combines the
+martingale variability of Breslow's estimator with that induced by estimating
+beta, and their covariance:
+
+```{r vcov}
+round(m5$vcov[1:3, 1:3], 6)
+```
+
+Prediction then works as usual, on the absolute-risk scale:
+
+```{r predict}
+nd <- head(new[c("age", "meno", "size", "grade3", "nodes", "hormon")], 3)
+round(predict(m5, nd), 4)                      # 5-year recurrence-or-death risk
+round(predict(m5, nd, interval = 0.95), 4)
+```
+
+Only the intercept moves with the horizon; the log hazard ratios do not:
+
+```{r horizons}
+sapply(c(730, 1826, 2555), function(t) round(coef(posterior(fit, time = t)), 3))
+```
+
+## Without a horizon
+
+`posterior()` with no `time` returns the coefficients only — no baseline, so no
+absolute risk, but the linear predictor (the prognostic index) is still well
+defined and is what `predict()` gives:
+
+```{r lp}
+lp <- posterior(fit)
+class(lp)
+round(predict(lp, nd), 4)     # default type is "link", as in predict.coxph()
+```
+
+This is uncentred, unlike `predict.coxph(type = "lp")`, which subtracts the
+mean linear predictor.
+
+## Compatibility with the new cohort
+
+```{r check}
+bpmcheck(m5, likelihood(bpmfit(FM, data = new, family = "cox", prior = flat()),
+                        time = TIME))
+```
+
+The same test can be run on the coefficients alone, with no horizon at all.
+That drops the baseline-hazard row: it asks whether the *hazard ratios*
+transport, ignoring whether the absolute risk does.
+
+```{r check-lp}
+bpmcheck(posterior(fit),
+         likelihood(bpmfit(FM, data = new, family = "cox", prior = flat())))
+```
+
+The two are exactly nested — the coefficients-only statistic is the
+horizon-bearing one minus its first component — so running both separates "the
+baseline risk differs here" from "the effects differ here".
+
+## Two cautions
+
+**The test must be prospective.** `prior` must not have seen the data behind
+`local`, or the two sources are dependent and the reference distribution is
+wrong.
+
+**Non-proportional hazards leaks in.** Under non-PH, `beta_hat` converges to a
+value that depends on the censoring and follow-up distribution, so two cohorts
+with identical hazards but different follow-up can conflict. A trend in the
+p-value across horizons is the signature:
+
+```{r profile}
+loc <- bpmfit(FM, data = new, family = "cox", prior = flat())
+sapply(c(730, 1096, 1461, 1826), function(t)
+  round(bpmcheck(posterior(fit, time = t), likelihood(loc, time = t))$p.value, 4))
+```

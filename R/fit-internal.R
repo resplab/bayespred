@@ -60,15 +60,31 @@
   fit <- suppressWarnings(
     glm.fit(X_aug, y_aug, weights = w_aug, family = family)
   )
+
+  # Laplace covariance at the converged mode: (X_aug' W X_aug)^{-1} with the
+  # IRLS weights W evaluated at the final coefficients. On the augmented data
+  # this equals the inverse of (X'WX + log-F prior curvature). glm.fit's stored
+  # QR factor uses the weights from the last IRLS iteration, one step before
+  # convergence, so it is used only as a fallback (e.g. rank deficiency).
+  eta_hat <- drop(X_aug %*% fit$coefficients)
+  w_hat   <- w_aug * family$mu.eta(eta_hat)^2 / family$variance(family$linkinv(eta_hat))
+  V <- tryCatch(chol2inv(chol(crossprod(X_aug * sqrt(w_hat)))),
+                error = function(e) NULL)
+  if (is.null(V) || anyNA(V)) {
+    V <- .vcov_from_fit(fit, colnames(X))
+  } else {
+    dimnames(V) <- list(colnames(X), colnames(X))
+  }
+
   list(
     coefficients = fit$coefficients,
-    vcov         = .vcov_from_fit(fit, colnames(X)),
+    vcov         = V,
     fit_method   = "data_augmentation",
     converged    = isTRUE(fit$converged)
   )
 }
 
-.fit_bridge <- function(X, y, family) {
+.fit_ridge <- function(X, y, family) {
   Xs_raw <- X[, -1L, drop = FALSE]
 
   if (ncol(Xs_raw) == 0L)
@@ -113,10 +129,78 @@
   names(beta) <- nms
   dimnames(V) <- list(nms, nms)
 
+  # The prior actually used, on the original scale: penalty sp * I on the
+  # standardised slopes is N(0, 1/sp) per standardised slope, i.e. independent
+  # N(0, 1 / (sp * scale_k^2)) per original-scale slope; intercept flat
+  # (precision 0). Lets the same prior be reused elsewhere (e.g. a pooled model).
+  sp <- unname(fit$sp)
+  prior_fitted <- list(type = "ridge", lambda = sp, center = ctr, scale = scl,
+                       precision = stats::setNames(c(0, sp * scl^2), nms))
+
   list(
     coefficients = beta,
     vcov         = V,
     fit_method   = "mgcv_ridge",
-    converged    = isTRUE(fit$converged)
+    converged    = isTRUE(fit$converged),
+    prior_fitted = prior_fitted
   )
 }
+
+# Multivariate normal prior N(m0, P0^-1) on all coefficients (logit link).
+# Posterior mode by penalised IRLS (Newton on the log posterior, with step
+# halving); the log posterior is strictly concave, so the mode exists and is
+# unique even under separation. vcov is the Laplace covariance at the mode,
+# (X'WX + P0)^-1. Coefficients are matched to the prior by name.
+.fit_mvnormal <- function(X, y, prior, family, maxit = 100L, tol = 1e-10) {
+  if (!identical(family$link, "logit"))
+    stop("mvnormal() is implemented for the logit link only.", call. = FALSE)
+  nms   <- colnames(X)
+  miss  <- setdiff(nms, names(prior$mean))
+  extra <- setdiff(names(prior$mean), nms)
+  if (length(miss) || length(extra))
+    stop("The mvnormal() prior does not match the model's coefficients.",
+         if (length(miss))  paste0(" Missing from the prior: ",
+                                   paste(miss, collapse = ", "), "."),
+         if (length(extra)) paste0(" Not in the model: ",
+                                   paste(extra, collapse = ", "), "."),
+         call. = FALSE)
+  m0 <- as.vector(prior$mean[nms])
+  P0 <- prior$precision[nms, nms, drop = FALSE]
+
+  lpost <- function(b) {
+    eta <- as.vector(X %*% b)
+    d   <- b - m0
+    sum(y * eta - .log1pexp(eta)) - 0.5 * sum(d * as.vector(P0 %*% d))
+  }
+  beta <- m0
+  f0   <- lpost(beta)
+  conv <- FALSE
+  for (it in seq_len(maxit)) {
+    mu   <- stats::plogis(as.vector(X %*% beta))
+    H    <- crossprod(X, (mu * (1 - mu)) * X) + P0
+    g    <- as.vector(crossprod(X, y - mu) - P0 %*% (beta - m0))
+    step <- as.vector(solve(H, g))
+    s    <- 1
+    repeat {
+      f1 <- lpost(beta + s * step)
+      if (f1 >= f0 - 1e-12 * max(1, abs(f0)) || s < 1e-8) break
+      s <- s / 2
+    }
+    beta <- beta + s * step
+    f0   <- f1
+    if (max(abs(s * step)) < tol * max(1, max(abs(beta)))) {
+      conv <- TRUE
+      break
+    }
+  }
+  mu <- stats::plogis(as.vector(X %*% beta))
+  H  <- crossprod(X, (mu * (1 - mu)) * X) + P0
+  V  <- chol2inv(chol((H + t(H)) / 2))
+  names(beta) <- nms
+  dimnames(V) <- list(nms, nms)
+  list(coefficients = beta, vcov = V, fit_method = "irls_mvnormal",
+       converged = conv)
+}
+
+# log(1 + exp(x)) without overflow.
+.log1pexp <- function(x) ifelse(x > 0, x + log1p(exp(-x)), log1p(exp(x)))

@@ -2,15 +2,15 @@
 % Please edit documentation in R/priors.R
 \name{bridge}
 \alias{bridge}
-\title{Bayesian Ridge prior}
+\title{Deprecated: use \code{\link[=ridge]{ridge()}}}
 \usage{
 bridge()
 }
 \value{
-A prior specification object of class \code{c("prior_bridge", "bpm_prior")}.
+The same prior specification as \code{\link[=ridge]{ridge()}}.
 }
 \description{
-Estimates a global ridge (L2) penalty on all slope coefficients via REML,
-using \code{mgcv::gam} with \code{paraPen}. Predictors are standardised internally;
-coefficients are returned on the original (unstandardised) scale.
+\code{bridge()} was the name of the Bayesian Ridge prior in bayespred 0.1.0. It
+is kept for backward compatibility and will be removed in a future release.
 }
+\keyword{internal}

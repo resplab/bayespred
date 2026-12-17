@@ -3,38 +3,88 @@
 \name{likelihood}
 \alias{likelihood}
 \alias{likelihood.bpmfit}
+\alias{likelihood.bpm}
 \title{Extract the likelihood contribution from a model}
 \usage{
 likelihood(object, ...)
 
-\method{likelihood}{bpmfit}(object, data = NULL, ...)
+\method{likelihood}{bpmfit}(object, data = NULL, time = NULL, refit = FALSE, ...)
+
+\method{likelihood}{bpm}(object, prior, ...)
 }
 \arguments{
 \item{object}{A model object (e.g. \code{bpmfit}).}
 
-\item{...}{Currently unused.}
+\item{...}{Must be empty. Anything passed here is an error rather than being
+silently ignored, so a stale or misspelled argument name cannot be mistaken
+for "no horizon supplied".}
 
-\item{data}{Data frame of the development sample. Required when \code{object} was
-fitted with \code{model = FALSE}; ignored when the model frame is available.}
+\item{data}{Data frame of the development sample. Used only when the stored
+summary is unavailable (objects created by an older version) or when
+\code{refit = TRUE}, and then only if \code{object} was fitted with \code{model = FALSE}.}
+
+\item{time}{Prediction horizon. Required for Cox fits, an error otherwise.}
+
+\item{refit}{Logical. \code{FALSE} (default) summarises the likelihood at the
+fitted coefficients, from quantities stored at fit time. \code{TRUE} refits the
+unpenalised model and returns its MLE.}
+
+\item{prior}{For a \code{bpm} object: the prior it was fitted under, as a prior
+specification (\code{\link[=flat]{flat()}}, \code{\link[=log_f]{log_f()}} or \code{\link[=mvnormal]{mvnormal()}}). The likelihood is then
+recovered from the coefficients and covariance alone -- no data -- which is
+what a coordinating hub does with the fitted model a site sends it: with
+\eqn{b} and \eqn{V} the fitted coefficients and covariance, the
+likelihood's score and curvature at \eqn{b} are minus the prior's,
+\eqn{g = -\nabla \log p(b)} and \eqn{\Lambda = V^{-1} - [-\nabla^2 \log
+p(b)]}. Exact for these priors; \code{\link[=ridge]{ridge()}} and \code{\link[=jeffreys]{jeffreys()}} cannot be removed
+without the data (use \code{likelihood()} on the \code{bpmfit} at the site). \code{V}
+must be the model-based covariance of the fit under \code{prior}, not a robust
+one.}
 }
 \value{
-A named list with elements \code{coefficients} (MLE), \code{vcov}
-(inverse observed Fisher information), and \code{family} (the family object,
-carrying the link function and its inverse). The \code{family} field is
-included so that recipients in a meta-analysis know the scale and link on
-which the coefficients are expressed, and to support future extension to
-other GLMs or survival models.
+A named list with elements \code{coefficients} and \code{vcov} (the mean and
+covariance of the Gaussian summary; the MLE and inverse observed Fisher
+information when \code{refit = TRUE} or the prior is flat) and \code{family} (the
+family object, carrying the link function and its inverse). The \code{family}
+field is included so that recipients in a meta-analysis know the scale and
+link on which the coefficients are expressed. For a non-flat prior with
+\code{refit = FALSE} the list also carries the ingredients of the expansion:
+\code{at} (the fitted coefficients), \code{score} and \code{precision} (\eqn{g} and
+\eqn{\Lambda}). When \eqn{\Lambda} is singular -- a predictor that does not
+vary in the sample -- \code{coefficients} and \code{vcov} are \code{NULL} with a warning,
+and the summary is still available in this information form.
 }
 \description{
-Fits the unpenalised (flat-prior) logistic regression and returns the MLE
-and observed Fisher information — the data's contribution to inference,
-independent of the prior. This is the quantity to share in multi-centre or
-federated settings where sites contribute likelihood information for a later
-meta-analysis.
+Returns the data's contribution to inference, independent of the prior:
+the quantity to share in multi-centre or federated settings, where sites
+contribute likelihood information to a later meta-analysis.
 }
 \details{
-For the \code{flat()} prior the likelihood and posterior are identical, so the
-stored coefficients and vcov are returned directly without refitting.
+By default (\code{refit = FALSE}) the likelihood is summarised by its
+second-order expansion at the fitted coefficients \eqn{m}:
+\deqn{\ell(\beta) \approx \ell(m) + g^\top(\beta - m)
+  - \tfrac12 (\beta - m)^\top \Lambda (\beta - m),}
+where \eqn{g} and \eqn{\Lambda} are the log-likelihood's own score and
+curvature at \eqn{m} (for logistic regression \eqn{X^\top(y - \mu)} and
+\eqn{X^\top W X}). Every term belongs to the likelihood, so the prior used
+for the fit leaves no trace in the summary; it only chose the point at which
+the expansion is taken. These quantities are computed by \code{\link[=bpmfit]{bpmfit()}} at fit
+time and stored on the object, so neither the data nor a second fit is
+needed, and the summary exists even when the maximum-likelihood estimate
+does not (separation). It is returned as a Gaussian with mean
+\eqn{m + \Lambda^{-1} g} and covariance \eqn{\Lambda^{-1}}.
+
+With \code{refit = TRUE} the unpenalised (flat-prior) model is refitted and its
+MLE and inverse observed information are returned instead. This needs the
+data (the stored model frame, or \code{data}), and under separation it returns
+non-finite or arbitrarily large estimates.
+
+For the \code{flat()} prior the fitted coefficients are the MLE, so both routes
+return the stored posterior.
+
+For a Cox fit, \code{time} is required and the unpenalised partial-likelihood fit
+is packaged at that horizon; since only \code{flat()} is available for Cox, the
+likelihood and the posterior coincide.
 }
 \seealso{
 \code{\link[=posterior]{posterior()}}

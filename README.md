@@ -36,7 +36,7 @@ birthwt$race <- factor(birthwt$race, levels = 1:3,
 
 # Fit under log-F(2) prior (default)
 fit <- bpmfit(low ~ age + lwt + race + smoke + ht + ui,
-              data = birthwt, prior = log_f(m = 2))
+              data = birthwt, family = "binomial", prior = log_f(m = 2))
 
 # New patient
 new_pt <- data.frame(age = 26, lwt = 130, race = "white",
@@ -49,7 +49,7 @@ predict(fit, new_pt)
 # With 95% credible interval
 predict(fit, new_pt, interval = 0.95)
 #>         fit       lwr       upr     se.fit
-#> 1 0.2609625 0.1589038 0.3869804 0.05872089
+#> 1 0.2609625 0.1589037 0.3869806 0.05872098
 
 # One can request the plug-in estimate (based on [penalised] maximum likelihood)
 predict(fit, new_pt, method="pe") # pe stand for plug-in estimate
@@ -57,10 +57,10 @@ predict(fit, new_pt, method="pe") # pe stand for plug-in estimate
 
 # Compare all four priors
 priors <- list(flat = flat(), jeffreys = jeffreys(),
-               logf = log_f(m = 2), ridge = bridge())
+               logf = log_f(m = 2), ridge = ridge())
 sapply(priors, function(p) {
   predict(bpmfit(low ~ age + lwt + race + smoke + ht + ui,
-                 data = birthwt, prior = p), new_pt)
+                 data = birthwt, family = "binomial", prior = p), new_pt)
 })
 #>      flat  jeffreys      logf     ridge 
 #> 0.2493921 0.2581651 0.2609625 0.2691777
@@ -80,9 +80,9 @@ dataset).
 proj <- bpmproject(fit)
 coef(proj)
 #> (Intercept)         age         lwt   raceblack   raceother       smoke 
-#>  0.44166751 -0.01964943 -0.01408265  1.04757057  0.73220901  0.87796708 
+#>  0.44166694 -0.01964942 -0.01408264  1.04757038  0.73220886  0.87796693 
 #>          ht          ui 
-#>  1.46541520  0.77642062
+#>  1.46541491  0.77642055
 predict(proj, new_pt)
 #> [1] 0.2646391
 
@@ -90,17 +90,22 @@ predict(proj, new_pt)
 proj_simple <- bpmproject(fit, formula = ~ lwt + smoke + ht, data = birthwt)
 coef(proj_simple)
 #> (Intercept)         lwt       smoke          ht 
-#>  0.89934199 -0.01592838  0.61634750  1.45267675
+#>  0.89934145 -0.01592837  0.61634742  1.45267647
 predict(proj_simple, new_pt)
 #> [1] 0.3647052
 
 # Linear probability model — useful for nomograms
 proj_linear <- bpmproject(fit, family = gaussian(link = "identity"))
+#> Warning in .kl_bits(pm, q_fitted): NaNs produced
+#> Warning in .kl_bits(p, m): NaNs produced
+#> Warning in .kl_bits(q, m): NaNs produced
+#> Warning: 5 observation(s) produced non-finite divergence values (projected
+#> probabilities outside (0, 1)); set to NA.
 coef(proj_linear)
 #>  (Intercept)          age          lwt    raceblack    raceother        smoke 
-#>  0.525533333 -0.002728915 -0.002519029  0.194795303  0.130626195  0.164639888 
+#>  0.525533260 -0.002728914 -0.002519028  0.194795287  0.130626182  0.164639873 
 #>           ht           ui 
-#>  0.300494513  0.168657481
+#>  0.300494477  0.168657474
 ```
 
 The object returned by `bpmproject()` is fully self-contained and

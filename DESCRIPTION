@@ -1,8 +1,8 @@
 Package: bayespred
 Type: Package
 Title: Pragmatic Bayesian Workflow for Clinical Prediction Modelling
-Version: 0.1.0
-Date: 2026-05-19
+Version: 0.2.0
+Date: 2026-12-17
 Authors@R:
     person("Mohsen", "Sadatsafavi", role = c("aut", "cre"),
            email = "msafavi@mail.ubc.ca")
@@ -14,15 +14,19 @@ Description: Implements the pragmatic Bayesian workflow for clinical prediction
     objects are self-contained: prediction at deployment time requires only
     base R, with no dependency on mgcv or brglm2.
 License: MIT + file LICENSE
+URL: https://github.com/resplab/bayespred
+BugReports: https://github.com/resplab/bayespred/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 8.0.0
 Imports:
     mgcv,
-    brglm2
+    brglm2,
+    survival
 Suggests:
     testthat (>= 3.0.0),
     knitr,
-    rmarkdown
+    rmarkdown,
+    predtools
 Config/testthat/edition: 3
 VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.0

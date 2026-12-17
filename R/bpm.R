@@ -1,6 +1,6 @@
 #' Fit a Bayesian prediction model
 #'
-#' Fits a logistic regression model under one of four shrinkage priors and
+#' Fits a logistic regression model under one of five priors and
 #' returns a self-contained `bpmfit` object. The deployable `bpm` posterior
 #' (coefficients, covariance, link) is stored as `$posterior` and can be
 #' extracted with [posterior()]. Both `bpmfit` and `bpm` objects accept
@@ -8,12 +8,24 @@
 #'
 #' @param formula A model formula (same syntax as [stats::glm()]).
 #' @param data A data frame containing the variables in `formula`.
-#' @param family A family object. Only `binomial(link = "logit")` is supported
-#'   in v1; any other value raises an informative error.
+#' @param family Required, and the single axis naming the model. Either the
+#'   string `"binomial"` (equivalently `binomial(link = "logit")`) for a binary
+#'   outcome, or one of `"cox"`, `"exponential"`, `"weibull"`, `"lognormal"`,
+#'   `"loglogistic"` for a `Surv()` response. It is checked against the
+#'   response type, so a mismatch is an error rather than a silent default.
 #' @param prior A prior specification created by [flat()], [jeffreys()],
-#'   [log_f()], or [bridge()]. Default: `log_f(m = 2)`.
+#'   [log_f()], [ridge()], or [mvnormal()]. The first four may also be given
+#'   as a bare string (`"flat"`, `"jeffreys"`, `"log_f"`, `"ridge"`), in which
+#'   case the constructor's defaults are used. Default: `log_f(m = 2)`.
 #' @param model Logical. If `TRUE` (default), store the model frame on the
-#'   returned object (used by `predict()` when `newdata` is absent).
+#'   returned object (used by `predict()` when `newdata` is absent). With
+#'   `model = FALSE` the fit holds no individual-level data. For a Cox fit this
+#'   means `time` must be given, because the baseline hazard can then only be
+#'   kept at horizons fixed at fit time.
+#' @param time Optional vector of prediction horizons, for survival families.
+#'   For `"cox"` the posterior is packaged at each horizon now and stored on the
+#'   fit; it is required when `model = FALSE`. Parametric families need no data
+#'   to package any horizon, so for them `time` is only validated.
 #' @param ... Currently unused.
 #'
 #' @return An object of class `"bpmfit"` with components:
@@ -28,15 +40,24 @@
 #'   \item{`call`}{The matched call.}
 #'   \item{`model`}{The model frame (if `model = TRUE`).}
 #'   \item{`fit_method`}{Internal tag identifying the fitting backend.}
+#'   \item{`prior_fitted`}{For [ridge()]: the prior actually used -- `lambda`
+#'     (the REML-estimated penalty), the predictors' `center` and `scale`, and
+#'     `precision`, the implied independent normal prior precision of each
+#'     original-scale coefficient (0 for the unpenalised intercept). `NULL` for
+#'     other priors.}
+#'   \item{`likelihood`}{The log-likelihood's score and curvature at the
+#'     fitted coefficients (aggregate quantities only), from which
+#'     [likelihood()] builds the data's likelihood contribution without the
+#'     data or a refit.}
 #' }
 #'
 #' @seealso [predict.bpmfit()], [predict.bpm()], [posterior()],
-#'   [flat()], [jeffreys()], [log_f()], [bridge()]
+#'   [flat()], [jeffreys()], [log_f()], [ridge()], [mvnormal()]
 #'
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x = rnorm(200), y = rbinom(200, 1, 0.3))
-#' fit <- bpmfit(y ~ x, data = d, prior = log_f(m = 2))
+#' fit <- bpmfit(y ~ x, data = d, family = "binomial", prior = log_f(m = 2))
 #' predict(fit, data.frame(x = 0.5))
 #'
 #' # Extract the deployable posterior and predict from it
@@ -44,22 +65,35 @@
 #' predict(post, data.frame(x = 0.5))
 #'
 #' @export
-bpmfit <- function(formula, data,
-                family = binomial(link = "logit"),
+bpmfit <- function(formula, data, family,
                 prior  = log_f(m = 2),
                 model  = TRUE,
+                time   = NULL,
                 ...) {
   cl <- match.call()
 
-  if (!identical(family$family, "binomial") ||
-      !identical(family$link,   "logit"))
-    stop("bayespred v1 supports only `binomial(link = 'logit')`.")
+  if (missing(family))
+    stop("`family` is required. Use \"binomial\" for a binary outcome, or one ",
+         "of ", paste0("\"", setdiff(BPM_FAMILIES, "binomial"), "\"",
+                       collapse = ", "), " for a Surv() response.",
+         call. = FALSE)
 
-  if (!inherits(prior, "bpm_prior"))
-    stop("`prior` must be created by flat(), jeffreys(), log_f(), or bridge().")
+  prior <- .as_prior(prior)
 
   mf        <- model.frame(formula, data = data, na.action = na.omit)
   y         <- model.response(mf)
+
+  fam <- .resolve_family(family, y)
+  if (!is.null(time)) time <- .check_horizons(time)
+  if (identical(fam$kind, "cox"))
+    return(.bpmfit_cox(formula, data, prior, model, cl, time = time, ...))
+  if (identical(fam$kind, "survreg"))
+    return(.bpmfit_survreg(formula, data, prior, model, cl, fam$dist, ...))
+  if (!is.null(time))
+    stop("`time` applies only to survival fits.", call. = FALSE)
+  family <- fam$family
+  y      <- .as_binary01(y)
+
   terms_obj <- attr(mf, "terms")
   X         <- model.matrix(terms_obj, mf)
   contrasts <- attr(X, "contrasts")
@@ -69,7 +103,8 @@ bpmfit <- function(formula, data,
     prior_flat     = .fit_flat(X, y, family),
     prior_jeffreys = .fit_jeffreys(X, y, family),
     prior_logf     = .fit_logf(X, y, prior$m, family),
-    prior_bridge   = .fit_bridge(X, y, family),
+    prior_ridge    = .fit_ridge(X, y, family),
+    prior_mvnormal = .fit_mvnormal(X, y, prior, family),
     stop("Unknown prior class: ", class(prior)[1L])
   )
 
@@ -80,8 +115,8 @@ bpmfit <- function(formula, data,
     list(
       coefficients = fit_result$coefficients,
       vcov         = fit_result$vcov,
-      family       = family,
-      terms        = terms_obj,
+      family       = .clean_family(family),
+      terms        = .strip_env(terms_obj),
       contrasts    = contrasts,
       xlevels      = xlevels
     ),
@@ -92,10 +127,17 @@ bpmfit <- function(formula, data,
     list(
       posterior  = post,
       prior      = prior,
-      formula    = formula,
+      formula    = .strip_env(formula),
       call       = cl,
       model      = if (isTRUE(model)) mf else NULL,
-      fit_method = fit_result$fit_method
+      fit_method = fit_result$fit_method,
+      # ridge(): the prior actually used (estimated penalty, scales, and the
+      # implied per-coefficient precision on the original scale); NULL otherwise
+      prior_fitted = fit_result$prior_fitted,
+      # The likelihood's own score and curvature at the fitted coefficients,
+      # taken now while the data are at hand, so likelihood() needs neither the
+      # data nor a second (unpenalised) fit. Aggregate p x p quantities only.
+      likelihood = .lik_summary_logit(X, y, fit_result$coefficients)
     ),
     class = "bpmfit"
   )
