@@ -23,7 +23,9 @@ bpmfit(
 string \code{"binomial"} (equivalently \code{binomial(link = "logit")}) for a binary
 outcome, or one of \code{"cox"}, \code{"exponential"}, \code{"weibull"}, \code{"lognormal"},
 \code{"loglogistic"} for a \code{Surv()} response. It is checked against the
-response type, so a mismatch is an error rather than a silent default.}
+response type, so a mismatch is an error rather than a silent default.
+The survival families are experimental and currently accept only the flat
+prior.}
 
 \item{prior}{A prior specification created by \code{\link[=flat]{flat()}}, \code{\link[=jeffreys]{jeffreys()}},
 \code{\link[=log_f]{log_f()}}, \code{\link[=bayes_ridge]{bayes_ridge()}}, or \code{\link[=mvnormal]{mvnormal()}}. The first four may also be given

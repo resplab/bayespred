@@ -11,6 +11,14 @@
 
 \item{...}{Ignored.}
 }
+\value{
+\code{x}, invisibly.
+}
 \description{
 Print a horizon-free Cox bpm
+}
+\examples{
+library(survival)
+fit <- bpmfit(Surv(time, status) ~ age + sex, data = lung, family = "cox", prior = flat())
+print(posterior(fit))   # no time horizon: coefficients only
 }

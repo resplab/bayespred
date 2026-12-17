@@ -13,4 +13,8 @@ The same prior specification as \code{\link[=bayes_ridge]{bayes_ridge()}}.
 \code{bridge()} was the name of the Bayesian Ridge prior in bayespred 0.1.0. It
 is kept for backward compatibility and will be removed in a future release.
 }
+\examples{
+# Deprecated: use bayes_ridge() instead
+identical(suppressWarnings(bridge()), bayes_ridge())
+}
 \keyword{internal}

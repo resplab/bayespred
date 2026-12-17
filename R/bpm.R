@@ -13,6 +13,8 @@
 #'   outcome, or one of `"cox"`, `"exponential"`, `"weibull"`, `"lognormal"`,
 #'   `"loglogistic"` for a `Surv()` response. It is checked against the
 #'   response type, so a mismatch is an error rather than a silent default.
+#'   The survival families are experimental and currently accept only the flat
+#'   prior.
 #' @param prior A prior specification created by [flat()], [jeffreys()],
 #'   [log_f()], [bayes_ridge()], or [mvnormal()]. The first four may also be given
 #'   as a bare string (`"flat"`, `"jeffreys"`, `"log_f"`, `"bayes_ridge"`), in which

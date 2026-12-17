@@ -3,6 +3,12 @@
 #' Equivalent to unpenalised logistic regression via `glm()`.
 #'
 #' @return A prior specification object of class `c("prior_flat", "bpm_prior")`.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = flat())
+#' coef(fit)
 #' @export
 flat <- function() {
   structure(list(type = "flat"), class = c("prior_flat", "bpm_prior"))
@@ -15,6 +21,12 @@ flat <- function() {
 #' This is equivalent to a Jeffreys prior on the coefficients.
 #'
 #' @return A prior specification object of class `c("prior_jeffreys", "bpm_prior")`.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = jeffreys())
+#' coef(fit)
 #' @export
 jeffreys <- function() {
   structure(list(type = "jeffreys"), class = c("prior_jeffreys", "bpm_prior"))
@@ -34,6 +46,12 @@ jeffreys <- function() {
 #' @param m Positive numeric scalar. Pseudo-observation weight per slope.
 #'   Default `2`.
 #' @return A prior specification object of class `c("prior_logf", "bpm_prior")`.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' coef(fit)
 #' @export
 log_f <- function(m = 2) {
   if (!is.numeric(m) || length(m) != 1L || m <= 0)
@@ -50,6 +68,14 @@ log_f <- function(m = 2) {
 #' Named `bayes_ridge()` rather than `ridge()`, which **survival** also exports.
 #'
 #' @return A prior specification object of class `c("prior_ridge", "bpm_prior")`.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
+#' coef(fit)
+#' # The same prior given as a string
+#' coef(bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = "bayes_ridge"))
 #' @export
 bayes_ridge <- function() {
   structure(list(type = "ridge"), class = c("prior_ridge", "bpm_prior"))
@@ -62,6 +88,9 @@ bayes_ridge <- function() {
 #'
 #' @return The same prior specification as [bayes_ridge()].
 #' @keywords internal
+#' @examples
+#' # Deprecated: use bayes_ridge() instead
+#' identical(suppressWarnings(bridge()), bayes_ridge())
 #' @export
 bridge <- function() {
   .Deprecated("bayes_ridge", package = "bayespred")

@@ -57,6 +57,15 @@ a self-contained \code{bpmproj_pm} object requiring only base R at deployment.
 \item \code{"full"} — full Bayesian projection (not yet implemented).
 }
 }
+\examples{
+set.seed(1)
+d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
+proj <- bpmproject(fit, type = "pm")
+proj
+predict(proj, newdata = d[1:5, ])
+}
 \seealso{
 \code{\link[=predict.bpmproj_pm]{predict.bpmproj_pm()}}
 }

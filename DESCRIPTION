@@ -6,16 +6,17 @@ Date: 2026-12-17
 Authors@R:
     person("Mohsen", "Sadatsafavi", role = c("aut", "cre"),
            email = "msafavi@mail.ubc.ca")
-Description: Implements the pragmatic Bayesian workflow for clinical prediction
-    modelling described in Sadatsafavi & Riley (2026). Fits logistic regression
-    under shrinkage priors (flat, Jeffreys, log-F, Bayesian Ridge) or an
-    informative multivariate normal prior, using a Laplace (normal)
-    approximation of the posterior, and computes the posterior mean of the
-    predicted probability via Gauss-Hermite quadrature, MacKay's approximation,
-    or self-projection. Cox proportional hazards and parametric survival models
-    are supported with a flat prior. The resulting 'bpmfit' objects are
-    self-contained: prediction at deployment time requires only base R, with no
-    dependency on mgcv or brglm2.
+Description: Implements the pragmatic Bayesian workflow for clinical
+    prediction modelling described in Sadatsafavi and Riley (2026). Fits
+    logistic regression under shrinkage priors (flat, Jeffreys, log-F,
+    Bayesian Ridge) or an informative multivariate normal prior, using a
+    Laplace (normal) approximation of the posterior, and computes the
+    posterior mean of the predicted probability via Gauss-Hermite quadrature,
+    MacKay's approximation, or self-projection. Cox proportional hazards and
+    parametric survival models are supported experimentally, with a flat prior
+    only. The resulting 'bpmfit' objects are self-contained: prediction at
+    deployment time requires only base R, with no dependency on 'mgcv' or
+    'brglm2'.
 License: MIT + file LICENSE
 URL: https://github.com/resplab/bayespred
 BugReports: https://github.com/resplab/bayespred/issues

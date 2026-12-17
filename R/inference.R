@@ -67,6 +67,13 @@
 #'   vary in the sample -- `coefficients` and `vcov` are `NULL` with a warning,
 #'   and the summary is still available in this information form.
 #' @seealso [posterior()]
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' lik <- likelihood(fit)   # Gaussian summary of the likelihood alone
+#' lik$coefficients
 #' @export
 likelihood <- function(object, ...) UseMethod("likelihood")
 
@@ -96,6 +103,14 @@ likelihood <- function(object, ...) UseMethod("likelihood")
 #'   (posterior covariance), `family`, `terms`, `contrasts`, and `xlevels`;
 #'   for Cox fits also `time` and `H0`.
 #' @seealso [likelihood()], [predict.bpm()]
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' m <- posterior(fit)   # coefficients and covariance only
+#' m
+#' predict(m, newdata = d[1:5, ], method = "pm")
 #' @export
 posterior <- function(object, ...) UseMethod("posterior")
 
