@@ -7,9 +7,10 @@
 bpmfit(
   formula,
   data,
-  family = binomial(link = "logit"),
+  family,
   prior = log_f(m = 2),
   model = TRUE,
+  time = NULL,
   ...
 )
 }
@@ -18,14 +19,27 @@ bpmfit(
 
 \item{data}{A data frame containing the variables in \code{formula}.}
 
-\item{family}{A family object. Only \code{binomial(link = "logit")} is supported
-in v1; any other value raises an informative error.}
+\item{family}{Required, and the single axis naming the model. Either the
+string \code{"binomial"} (equivalently \code{binomial(link = "logit")}) for a binary
+outcome, or one of \code{"cox"}, \code{"exponential"}, \code{"weibull"}, \code{"lognormal"},
+\code{"loglogistic"} for a \code{Surv()} response. It is checked against the
+response type, so a mismatch is an error rather than a silent default.}
 
 \item{prior}{A prior specification created by \code{\link[=flat]{flat()}}, \code{\link[=jeffreys]{jeffreys()}},
-\code{\link[=log_f]{log_f()}}, or \code{\link[=bridge]{bridge()}}. Default: \code{log_f(m = 2)}.}
+\code{\link[=log_f]{log_f()}}, \code{\link[=ridge]{ridge()}}, or \code{\link[=mvnormal]{mvnormal()}}. The first four may also be given
+as a bare string (\code{"flat"}, \code{"jeffreys"}, \code{"log_f"}, \code{"ridge"}), in which
+case the constructor's defaults are used. Default: \code{log_f(m = 2)}.}
 
 \item{model}{Logical. If \code{TRUE} (default), store the model frame on the
-returned object (used by \code{predict()} when \code{newdata} is absent).}
+returned object (used by \code{predict()} when \code{newdata} is absent). With
+\code{model = FALSE} the fit holds no individual-level data. For a Cox fit this
+means \code{time} must be given, because the baseline hazard can then only be
+kept at horizons fixed at fit time.}
+
+\item{time}{Optional vector of prediction horizons, for survival families.
+For \code{"cox"} the posterior is packaged at each horizon now and stored on the
+fit; it is required when \code{model = FALSE}. Parametric families need no data
+to package any horizon, so for them \code{time} is only validated.}
 
 \item{...}{Currently unused.}
 }
@@ -42,10 +56,19 @@ with base R only.}
 \item{\code{call}}{The matched call.}
 \item{\code{model}}{The model frame (if \code{model = TRUE}).}
 \item{\code{fit_method}}{Internal tag identifying the fitting backend.}
+\item{\code{prior_fitted}}{For \code{\link[=ridge]{ridge()}}: the prior actually used -- \code{lambda}
+(the REML-estimated penalty), the predictors' \code{center} and \code{scale}, and
+\code{precision}, the implied independent normal prior precision of each
+original-scale coefficient (0 for the unpenalised intercept). \code{NULL} for
+other priors.}
+\item{\code{likelihood}}{The log-likelihood's score and curvature at the
+fitted coefficients (aggregate quantities only), from which
+\code{\link[=likelihood]{likelihood()}} builds the data's likelihood contribution without the
+data or a refit.}
 }
 }
 \description{
-Fits a logistic regression model under one of four shrinkage priors and
+Fits a logistic regression model under one of five priors and
 returns a self-contained \code{bpmfit} object. The deployable \code{bpm} posterior
 (coefficients, covariance, link) is stored as \verb{$posterior} and can be
 extracted with \code{\link[=posterior]{posterior()}}. Both \code{bpmfit} and \code{bpm} objects accept
@@ -54,7 +77,7 @@ extracted with \code{\link[=posterior]{posterior()}}. Both \code{bpmfit} and \co
 \examples{
 set.seed(1)
 d <- data.frame(x = rnorm(200), y = rbinom(200, 1, 0.3))
-fit <- bpmfit(y ~ x, data = d, prior = log_f(m = 2))
+fit <- bpmfit(y ~ x, data = d, family = "binomial", prior = log_f(m = 2))
 predict(fit, data.frame(x = 0.5))
 
 # Extract the deployable posterior and predict from it
@@ -64,5 +87,5 @@ predict(post, data.frame(x = 0.5))
 }
 \seealso{
 \code{\link[=predict.bpmfit]{predict.bpmfit()}}, \code{\link[=predict.bpm]{predict.bpm()}}, \code{\link[=posterior]{posterior()}},
-\code{\link[=flat]{flat()}}, \code{\link[=jeffreys]{jeffreys()}}, \code{\link[=log_f]{log_f()}}, \code{\link[=bridge]{bridge()}}
+\code{\link[=flat]{flat()}}, \code{\link[=jeffreys]{jeffreys()}}, \code{\link[=log_f]{log_f()}}, \code{\link[=ridge]{ridge()}}, \code{\link[=mvnormal]{mvnormal()}}
 }

@@ -3,7 +3,7 @@ test_that("prior constructors return correct S3 classes", {
   expect_s3_class(jeffreys(),    c("prior_jeffreys", "bpm_prior"))
   expect_s3_class(log_f(),       c("prior_logf",     "bpm_prior"))
   expect_s3_class(log_f(m = 1), c("prior_logf",     "bpm_prior"))
-  expect_s3_class(bridge(),      c("prior_bridge",   "bpm_prior"))
+  expect_s3_class(ridge(),      c("prior_ridge",   "bpm_prior"))
 })
 
 test_that("log_f validates m", {
@@ -23,5 +23,49 @@ test_that("print.bpm_prior runs without error", {
   expect_output(print(flat()),     "flat")
   expect_output(print(jeffreys()), "Jeffreys")
   expect_output(print(log_f(2)),   "log-F")
-  expect_output(print(bridge()),   "Ridge")
+  expect_output(print(ridge()),   "Ridge")
+})
+
+test_that("priors can be given as strings", {
+  expect_equal(.as_prior("flat"),     flat())
+  expect_equal(.as_prior("jeffreys"), jeffreys())
+  expect_equal(.as_prior("log_f"),    log_f())
+  expect_equal(.as_prior("logf"),     log_f())
+  expect_equal(.as_prior("ridge"),    ridge())
+})
+
+test_that(".as_prior passes prior objects through unchanged", {
+  p <- log_f(m = 5)
+  expect_identical(.as_prior(p), p)
+})
+
+test_that(".as_prior rejects bad input", {
+  expect_error(.as_prior("gaussian"), "Unknown prior")
+  expect_error(.as_prior(42),         "must be created by")
+  expect_error(.as_prior(c("flat", "ridge")), "must be created by")
+})
+
+test_that("bpmfit accepts a string prior", {
+  by_string <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = "jeffreys")
+  by_object <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = jeffreys())
+  expect_equal(coef(by_string), coef(by_object))
+  expect_error(bpmfit(y ~ x1, data = toy, family = "binomial", prior = "nope"), "Unknown prior")
+})
+
+test_that("ridge() stores the prior it used, and that prior reproduces the fit", {
+  f  <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = ridge())
+  pf <- f$prior_fitted
+  expect_identical(pf$type, "ridge")
+  expect_gt(pf$lambda, 0)
+  expect_named(pf$precision, c("(Intercept)", "x1", "x2"))
+  expect_equal(pf$precision[["(Intercept)"]], 0)
+  expect_equal(unname(pf$precision[-1]), pf$lambda * unname(pf$scale)^2)
+  # MAP under independent N(0, 1/precision) slopes and a flat intercept
+  X <- model.matrix(~ x1 + x2, toy); y <- toy$y; P <- diag(pf$precision); b <- rep(0, 3)
+  for (k in 1:50) {
+    mu <- plogis(drop(X %*% b))
+    b  <- b + solve(crossprod(X, mu * (1 - mu) * X) + P, crossprod(X, y - mu) - P %*% b)
+  }
+  expect_equal(unname(drop(b)), unname(coef(f)), tolerance = 1e-8)
+  expect_null(bpmfit(y ~ x1, data = toy, family = "binomial", prior = flat())$prior_fitted)
 })

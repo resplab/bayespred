@@ -2,7 +2,7 @@
 # using only base R (no mgcv or brglm2 needed after loading).
 
 test_that("flat-prior bpmfit survives save/reload and predicts identically", {
-  fit         <- bpmfit(y ~ x1 + x2, data = toy, prior = flat())
+  fit         <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = flat())
   pred_before <- predict(fit, new1)
   tmp <- tempfile(fileext = ".rds")
   on.exit(unlink(tmp), add = TRUE)
@@ -12,7 +12,7 @@ test_that("flat-prior bpmfit survives save/reload and predicts identically", {
 })
 
 test_that("bpmproject survives save/reload and predicts identically", {
-  proj        <- bpmproject(bpmfit(y ~ x1 + x2, data = toy, prior = log_f(m = 2)))
+  proj        <- bpmproject(bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = log_f(m = 2)))
   pred_before <- predict(proj, new1)
   tmp <- tempfile(fileext = ".rds")
   on.exit(unlink(tmp), add = TRUE)
@@ -21,8 +21,8 @@ test_that("bpmproject survives save/reload and predicts identically", {
   expect_equal(pred_before, pred_after)
 })
 
-test_that("bridge-prior bpmfit survives save/reload and predicts identically", {
-  fit        <- bpmfit(y ~ x1 + x2, data = toy, prior = bridge())
+test_that("ridge-prior bpmfit survives save/reload and predicts identically", {
+  fit        <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = ridge())
   pred_before <- predict(fit, new1)
   tmp <- tempfile(fileext = ".rds")
   on.exit(unlink(tmp), add = TRUE)
@@ -32,7 +32,7 @@ test_that("bridge-prior bpmfit survives save/reload and predicts identically", {
 })
 
 test_that("bpmfit object stores no mgcv/brglm2 class objects", {
-  fit  <- bpmfit(y ~ x1 + x2, data = toy, prior = bridge())
+  fit  <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = ridge())
   # Check top-level and posterior-level for any gam/brglm class objects
   top_classes  <- unlist(lapply(fit, function(x) class(x)))
   post_classes <- unlist(lapply(fit$posterior, function(x) class(x)))
@@ -40,7 +40,7 @@ test_that("bpmfit object stores no mgcv/brglm2 class objects", {
 })
 
 test_that("predict after reload works with factor predictor", {
-  fit <- bpmfit(y ~ x1 + grp, data = toy, prior = flat())
+  fit <- bpmfit(y ~ x1 + grp, data = toy, family = "binomial", prior = flat())
   nd  <- data.frame(x1 = 0.2, grp = factor("B", levels = c("A", "B")))
   pred_before <- predict(fit, nd)
   tmp <- tempfile(fileext = ".rds")
@@ -51,7 +51,7 @@ test_that("predict after reload works with factor predictor", {
 })
 
 test_that("jeffreys-prior bpmfit survives save/reload", {
-  fit        <- bpmfit(y ~ x1 + x2, data = toy, prior = jeffreys())
+  fit        <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = jeffreys())
   pred_before <- predict(fit, new1)
   tmp <- tempfile(fileext = ".rds")
   on.exit(unlink(tmp), add = TRUE)
@@ -61,11 +61,45 @@ test_that("jeffreys-prior bpmfit survives save/reload", {
 })
 
 test_that("bpm posterior object survives save/reload and predicts identically", {
-  post        <- posterior(bpmfit(y ~ x1 + x2, data = toy, prior = log_f(m = 2)))
+  post        <- posterior(bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = log_f(m = 2)))
   pred_before <- predict(post, new1)
   tmp <- tempfile(fileext = ".rds")
   on.exit(unlink(tmp), add = TRUE)
   saveRDS(post, tmp)
   pred_after <- predict(readRDS(tmp), new1)
   expect_equal(pred_before, pred_after)
+})
+
+test_that("a bpm fitted inside a function does not capture that function's data", {
+  wrap <- function(dd) bpmfit(y ~ x1 + x2, data = dd, family = "binomial",
+                              prior = flat())
+  f <- wrap(toy)
+  expect_identical(environment(posterior(f)$terms), globalenv())
+  expect_identical(environment(f$formula), globalenv())
+})
+
+test_that("serialised bpm size does not grow with the development sample", {
+  skip_if_not_installed("survival")
+  # Unforced promises (the family-object leak) only survive in uncompiled code.
+  old <- compiler::enableJIT(0)
+  on.exit(compiler::enableJIT(old), add = TRUE)
+
+  sim <- function(n) {
+    d <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+    d$time   <- rexp(n, 0.1 * exp(0.5 * d$x1))
+    d$status <- rbinom(n, 1, 0.7)
+    d$y      <- rbinom(n, 1, 0.3)
+    d
+  }
+  size <- function(n, family) {
+    d <- sim(n)
+    p <- if (family == "binomial")
+      posterior(bpmfit(y ~ x1 + x2, data = d, family = family, prior = flat()))
+    else
+      posterior(bpmfit(survival::Surv(time, status) ~ x1 + x2, data = d,
+                       family = family, prior = flat()), time = 5)
+    length(serialize(p, NULL))
+  }
+  for (fam in c("binomial", "cox", "weibull"))
+    expect_lt(size(5000, fam) - size(200, fam), 1000, label = fam)
 })

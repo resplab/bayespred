@@ -12,5 +12,7 @@
 \item{...}{Ignored.}
 }
 \description{
-Extract the posterior covariance matrix from a bpmfit object
+For a Cox fit this is the partial-likelihood covariance; use
+\code{vcov(posterior(object, time))} for the packaged matrix, which additionally
+carries the baseline-hazard row and column.
 }

@@ -7,16 +7,22 @@
 \usage{
 posterior(object, ...)
 
-\method{posterior}{bpmfit}(object, ...)
+\method{posterior}{bpmfit}(object, time = NULL, ...)
 }
 \arguments{
 \item{object}{A model object (e.g. \code{bpmfit}).}
 
-\item{...}{Currently unused.}
+\item{...}{Must be empty. Anything passed here is an error rather than being
+silently ignored, so a stale or misspelled argument name cannot be mistaken
+for "no horizon supplied".}
+
+\item{time}{Prediction horizon. Required for Cox fits, an error otherwise.
+The same fit can be packaged at as many horizons as wanted.}
 }
 \value{
 A \code{bpm} object with elements \code{coefficients} (MAP), \code{vcov}
-(posterior covariance), \code{family}, \code{terms}, \code{contrasts}, and \code{xlevels}.
+(posterior covariance), \code{family}, \code{terms}, \code{contrasts}, and \code{xlevels};
+for Cox fits also \code{time} and \code{H0}.
 }
 \description{
 Returns the \code{bpm} object stored on a \code{bpmfit} fit. The \code{bpm} object holds
@@ -24,6 +30,15 @@ the MAP estimate, Laplace-approximated posterior covariance, family, and the
 model metadata needed for prediction (\code{terms}, \code{contrasts}, \code{xlevels}).
 It is self-contained and can be saved and deployed with \code{\link[=predict.bpm]{predict.bpm()}}
 using base R only.
+}
+\details{
+For a Cox fit there is no posterior until a prediction horizon is chosen, so
+\code{time} is required. The returned \code{bpm} has
+\eqn{\hat\beta_+ = (\log \hat H_0(t), \hat\beta)} and the complementary
+log-log link; the first coefficient is named \code{"(Intercept)"} so the object
+behaves like any other \code{bpm} downstream. Its covariance combines the
+martingale variability of Breslow's estimator with that induced by estimating
+\eqn{\beta} (Tsiatis 1981; Lin 2007; Lopuhaä & Nane 2013).
 }
 \seealso{
 \code{\link[=likelihood]{likelihood()}}, \code{\link[=predict.bpm]{predict.bpm()}}

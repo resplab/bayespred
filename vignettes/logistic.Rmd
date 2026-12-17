@@ -1,0 +1,163 @@
+---
+title: "Logistic prediction models"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Logistic prediction models}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+has_gusto <- requireNamespace("predtools", quietly = TRUE)
+knitr::opts_chunk$set(eval = has_gusto)
+```
+
+```{r nodata, echo = FALSE, eval = !has_gusto}
+message("This vignette needs the predtools package for the GUSTO data.")
+```
+
+A fitted model in this package is **a coefficient vector, a covariance matrix
+and a link**. That triple is the whole model: it can be saved, published,
+shipped to another site, used for prediction, and tested against new data.
+This vignette walks through that cycle for a binary outcome.
+
+```{r libs}
+library(bayespred)
+data(gusto, package = "predtools")
+
+d <- data.frame(
+  Y  = gusto$day30,
+  X1 = gusto$age,
+  X2 = as.numeric(gusto$miloc == "Other"),
+  X3 = as.numeric(gusto$miloc == "Anterior"),
+  X4 = as.numeric(gusto$pmi == "yes"),
+  X5 = as.numeric(gusto$Killip) - 1,
+  X6 = pmin(gusto$sysbp, 100),
+  X7 = gusto$pulse,
+  us = gusto$regl %in% c(1, 7, 9, 10, 11, 12, 14, 15)
+)
+# Centre the continuous predictors so the intercept is the log-odds for an
+# average patient rather than an extrapolation to age 0.
+for (v in c("X1", "X5", "X6", "X7")) d[[v]] <- d[[v]] - mean(d[[v]])
+
+FM  <- Y ~ X1 + X2 + X3 + X4 + X5 + X6 + X7
+dev <- d[!d$us, ]   # non-US regions develop the model
+new <- d[ d$us, ]   # US regions are the new data
+c(dev = nrow(dev), new = nrow(new))
+```
+
+## Fitting
+
+`family` is required, and names the model. For a binary outcome it is
+`"binomial"` (equivalently `binomial(link = "logit")`). `prior` selects the
+shrinkage:
+
+```{r fit}
+fit <- bpmfit(FM, data = dev, family = "binomial", prior = log_f(m = 2))
+fit
+```
+
+Four priors are available, as constructors or as strings:
+
+```{r priors}
+sapply(c("flat", "jeffreys", "log_f", "ridge"),
+       function(p) coef(bpmfit(FM, data = dev, family = "binomial",
+                               prior = p))[["X1"]])
+identical(coef(bpmfit(FM, data = dev, family = "binomial", prior = "jeffreys")),
+          coef(bpmfit(FM, data = dev, family = "binomial", prior = jeffreys())))
+```
+
+The string form is worth preferring for one prior in particular. **survival**
+also exports a function called `ridge()` — its `coxph` penalty term — so if you
+attach both packages, whichever comes second wins:
+
+```{r masking, eval = FALSE}
+library(bayespred)
+library(survival)     # masks bayespred::ridge()
+bpmfit(FM, data = dev, family = "binomial", prior = ridge())
+#> Error in apply(x, 2, ...) : dim(X) must have a positive length
+```
+
+`prior = "ridge"` resolves internally and is immune to this;
+`bayespred::ridge()` also works. Strings take the constructor defaults, so
+use the constructor when you need an argument, as in `log_f(m = 5)`.
+
+## The deployable object
+
+`posterior()` returns the `bpm`: everything needed for prediction, and nothing
+else. It does not carry the training data.
+
+```{r posterior}
+m <- posterior(fit)
+round(coef(m), 4)
+round(m$vcov[1:3, 1:3], 6)
+```
+
+Prediction defaults to the **posterior mean** of the risk,
+`E[g^-1(x'beta)]`, rather than the plug-in `g^-1(x'beta_hat)`. The two differ
+most when the covariance is large:
+
+```{r predict}
+nd <- head(new[c("X1", "X2", "X3", "X4", "X5", "X6", "X7")], 3)
+rbind(posterior_mean = predict(m, nd),
+      plug_in        = predict(m, nd, method = "pe"))
+predict(m, nd, interval = 0.95)
+```
+
+## Publishing and rebuilding
+
+A model reported as coefficients and a covariance matrix can be rebuilt
+elsewhere with `bpm()`, with no access to the development data:
+
+```{r republish}
+published <- bpm(round(coef(m), 4), round(m$vcov, 6),
+                 formula = ~ X1 + X2 + X3 + X4 + X5 + X6 + X7)
+all.equal(predict(published, nd), predict(m, nd), tolerance = 1e-4)
+```
+
+This is the argument for reporting the **full covariance matrix** rather than
+standard errors alone: the off-diagonal terms are needed both here and for the
+compatibility test below.
+
+## Is the model compatible with a new population?
+
+`bpmcheck()` asks whether the new population's coefficients are a plausible
+draw from the model's own uncertainty. The local side must be a **likelihood** —
+the data's contribution with no prior mixed in — because the test needs two
+independent sources of information:
+
+```{r check}
+local_fit <- bpmfit(FM, data = new, family = "binomial", prior = flat())
+bpmcheck(m, local_fit)
+```
+
+The statistic is a Mahalanobis distance in the metric of the **summed**
+covariances,
+
+```
+T = (b_local - b_prior)' (Sp + Sl)^-1 (b_local - b_prior)  ~  chisq_p
+```
+
+so a model estimated imprecisely is harder to reject, and a small new sample
+cannot reject on noise alone. The components split the total into the intercept
+direction, a common rescaling of all slopes, and everything else — the cheapest
+repair that could work, if any is needed.
+
+Passing a `bpm` as the second argument is refused, because it already contains
+the prior's information:
+
+```{r refuse, error = TRUE}
+bpmcheck(m, m)
+```
+
+## Projection
+
+`bpmproject()` reduces a fitted model to a simpler one that reproduces its
+predictions as closely as possible — useful when the deployed model must be
+smaller than the developed one.
+
+```{r project}
+proj <- bpmproject(fit, type = "pm", formula = Y ~ X1 + X5, data = dev)
+round(coef(proj), 4)
+```

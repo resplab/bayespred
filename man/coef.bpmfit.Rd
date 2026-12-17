@@ -12,5 +12,6 @@
 \item{...}{Ignored.}
 }
 \description{
-Extract coefficients from a bpmfit object
+For a Cox fit these are the partial-likelihood coefficients, with no
+intercept; use \code{coef(posterior(object, time))} for the packaged vector.
 }

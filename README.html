@@ -631,7 +631,7 @@ time.</p>
 <span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a></span>
 <span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co"># Fit under log-F(2) prior (default)</span></span>
 <span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">bpmfit</span>(low <span class="sc">~</span> age <span class="sc">+</span> lwt <span class="sc">+</span> race <span class="sc">+</span> smoke <span class="sc">+</span> ht <span class="sc">+</span> ui,</span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>              <span class="at">data =</span> birthwt, <span class="at">prior =</span> <span class="fu">log_f</span>(<span class="at">m =</span> <span class="dv">2</span>))</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>              <span class="at">data =</span> birthwt, <span class="at">family =</span> <span class="st">&quot;binomial&quot;</span>, <span class="at">prior =</span> <span class="fu">log_f</span>(<span class="at">m =</span> <span class="dv">2</span>))</span>
 <span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a></span>
 <span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co"># New patient</span></span>
 <span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>new_pt <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">age =</span> <span class="dv">26</span>, <span class="at">lwt =</span> <span class="dv">130</span>, <span class="at">race =</span> <span class="st">&quot;white&quot;</span>,</span>
@@ -644,7 +644,7 @@ time.</p>
 <span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co"># With 95% credible interval</span></span>
 <span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="fu">predict</span>(fit, new_pt, <span class="at">interval =</span> <span class="fl">0.95</span>)</span>
 <span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a><span class="co">#&gt;         fit       lwr       upr     se.fit</span></span>
-<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co">#&gt; 1 0.2609625 0.1589038 0.3869804 0.05872089</span></span>
+<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co">#&gt; 1 0.2609625 0.1589037 0.3869806 0.05872098</span></span>
 <span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a></span>
 <span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a><span class="co"># One can request the plug-in estimate (based on [penalised] maximum likelihood)</span></span>
 <span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a><span class="fu">predict</span>(fit, new_pt, <span class="at">method=</span><span class="st">&quot;pe&quot;</span>) <span class="co"># pe stand for plug-in estimate</span></span>
@@ -652,10 +652,10 @@ time.</p>
 <span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a></span>
 <span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a><span class="co"># Compare all four priors</span></span>
 <span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a>priors <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">flat =</span> <span class="fu">flat</span>(), <span class="at">jeffreys =</span> <span class="fu">jeffreys</span>(),</span>
-<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a>               <span class="at">logf =</span> <span class="fu">log_f</span>(<span class="at">m =</span> <span class="dv">2</span>), <span class="at">ridge =</span> <span class="fu">bridge</span>())</span>
+<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a>               <span class="at">logf =</span> <span class="fu">log_f</span>(<span class="at">m =</span> <span class="dv">2</span>), <span class="at">ridge =</span> <span class="fu">ridge</span>())</span>
 <span id="cb2-32"><a href="#cb2-32" tabindex="-1"></a><span class="fu">sapply</span>(priors, <span class="cf">function</span>(p) {</span>
 <span id="cb2-33"><a href="#cb2-33" tabindex="-1"></a>  <span class="fu">predict</span>(<span class="fu">bpmfit</span>(low <span class="sc">~</span> age <span class="sc">+</span> lwt <span class="sc">+</span> race <span class="sc">+</span> smoke <span class="sc">+</span> ht <span class="sc">+</span> ui,</span>
-<span id="cb2-34"><a href="#cb2-34" tabindex="-1"></a>                 <span class="at">data =</span> birthwt, <span class="at">prior =</span> p), new_pt)</span>
+<span id="cb2-34"><a href="#cb2-34" tabindex="-1"></a>                 <span class="at">data =</span> birthwt, <span class="at">family =</span> <span class="st">&quot;binomial&quot;</span>, <span class="at">prior =</span> p), new_pt)</span>
 <span id="cb2-35"><a href="#cb2-35" tabindex="-1"></a>})</span>
 <span id="cb2-36"><a href="#cb2-36" tabindex="-1"></a><span class="co">#&gt;      flat  jeffreys      logf     ridge </span></span>
 <span id="cb2-37"><a href="#cb2-37" tabindex="-1"></a><span class="co">#&gt; 0.2493921 0.2581651 0.2609625 0.2691777</span></span></code></pre></div>
@@ -670,9 +670,9 @@ development sample, local site data, or any external dataset).</p>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>proj <span class="ot">&lt;-</span> <span class="fu">bpmproject</span>(fit)</span>
 <span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">coef</span>(proj)</span>
 <span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt; (Intercept)         age         lwt   raceblack   raceother       smoke </span></span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt;  0.44166751 -0.01964943 -0.01408265  1.04757057  0.73220901  0.87796708 </span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt;  0.44166694 -0.01964942 -0.01408264  1.04757038  0.73220886  0.87796693 </span></span>
 <span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt;          ht          ui </span></span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt;  1.46541520  0.77642062</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt;  1.46541491  0.77642055</span></span>
 <span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="fu">predict</span>(proj, new_pt)</span>
 <span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; [1] 0.2646391</span></span>
 <span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a></span>
@@ -680,17 +680,22 @@ development sample, local site data, or any external dataset).</p>
 <span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>proj_simple <span class="ot">&lt;-</span> <span class="fu">bpmproject</span>(fit, <span class="at">formula =</span> <span class="sc">~</span> lwt <span class="sc">+</span> smoke <span class="sc">+</span> ht, <span class="at">data =</span> birthwt)</span>
 <span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="fu">coef</span>(proj_simple)</span>
 <span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; (Intercept)         lwt       smoke          ht </span></span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt;  0.89934199 -0.01592838  0.61634750  1.45267675</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt;  0.89934145 -0.01592837  0.61634742  1.45267647</span></span>
 <span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="fu">predict</span>(proj_simple, new_pt)</span>
 <span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; [1] 0.3647052</span></span>
 <span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a></span>
 <span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co"># Linear probability model — useful for nomograms</span></span>
 <span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a>proj_linear <span class="ot">&lt;-</span> <span class="fu">bpmproject</span>(fit, <span class="at">family =</span> <span class="fu">gaussian</span>(<span class="at">link =</span> <span class="st">&quot;identity&quot;</span>))</span>
-<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="fu">coef</span>(proj_linear)</span>
-<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="co">#&gt;  (Intercept)          age          lwt    raceblack    raceother        smoke </span></span>
-<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="co">#&gt;  0.525533333 -0.002728915 -0.002519029  0.194795303  0.130626195  0.164639888 </span></span>
-<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt;           ht           ui </span></span>
-<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt;  0.300494513  0.168657481</span></span></code></pre></div>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="co">#&gt; Warning in .kl_bits(pm, q_fitted): NaNs produced</span></span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="co">#&gt; Warning in .kl_bits(p, m): NaNs produced</span></span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="co">#&gt; Warning in .kl_bits(q, m): NaNs produced</span></span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt; Warning: 5 observation(s) produced non-finite divergence values (projected</span></span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt; probabilities outside (0, 1)); set to NA.</span></span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="fu">coef</span>(proj_linear)</span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="co">#&gt;  (Intercept)          age          lwt    raceblack    raceother        smoke </span></span>
+<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a><span class="co">#&gt;  0.525533260 -0.002728914 -0.002519028  0.194795287  0.130626182  0.164639873 </span></span>
+<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a><span class="co">#&gt;           ht           ui </span></span>
+<span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a><span class="co">#&gt;  0.300494477  0.168657474</span></span></code></pre></div>
 <p>The object returned by <code>bpmproject()</code> is fully
 self-contained and requires only base R at deployment time.</p>
 <h2 id="full-posterior">Full posterior</h2>

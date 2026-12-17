@@ -1,0 +1,155 @@
+---
+title: "Parametric survival models"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Parametric survival models}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+`survreg()` fits a location-scale accelerated failure time model on the
+log-time scale,
+
+```
+log T = mu + gamma'x + sigma W
+```
+
+so with `F` the distribution function of the error `W`, the risk at horizon `t`
+is
+
+```
+pi(t | x) = F( (log t - mu - gamma'x) / sigma )
+```
+
+which is **linear in x** under the link `F^-1`. Every `survreg` family
+therefore packages into the same (mean, covariance, link) form as a logistic or
+Cox model. Only the link changes, and it is fixed by the error distribution:
+
+| `family` | error | link | proportional hazards? |
+|---|---|---|---|
+| `"exponential"`, `"weibull"` | Gumbel | cloglog | yes |
+| `"lognormal"` | Gaussian | probit | no |
+| `"loglogistic"` | logistic | logit | no |
+
+So the families that are *not* proportional hazards package perfectly well —
+they simply need a different link.
+
+```{r data}
+library(bayespred)
+library(survival)
+
+harmonise <- function(x, size, grade, rfstime, status) data.frame(
+  rfstime = rfstime, status = status,
+  age = x$age, meno = x$meno, nodes = x$nodes, hormon = x$hormon,
+  size = factor(size, levels = c("<=20", "20-50", ">50")),
+  grade3 = as.numeric(grade == 3)
+)
+dev <- harmonise(rotterdam, as.character(rotterdam$size), rotterdam$grade,
+                 pmin(rotterdam$rtime, rotterdam$dtime),
+                 pmax(rotterdam$recur, rotterdam$death))
+new <- harmonise(gbsg, cut(gbsg$size, c(0, 20, 50, Inf),
+                           labels = c("<=20", "20-50", ">50")),
+                 gbsg$grade, gbsg$rfstime, gbsg$status)
+
+FM   <- Surv(rfstime, status) ~ age + meno + size + grade3 + nodes + hormon
+TIME <- 1826
+```
+
+## One interface, four distributions
+
+```{r fits}
+DISTS <- c("exponential", "weibull", "lognormal", "loglogistic")
+fits  <- lapply(DISTS, function(f) bpmfit(FM, data = dev, family = f,
+                                          prior = flat()))
+names(fits) <- DISTS
+sapply(fits, `[[`, "fit_method")
+
+packed <- lapply(fits, posterior, time = TIME)
+sapply(packed, function(m) m$family$link)
+```
+
+The packaged coefficients are on the scale of the corresponding link, so they
+are *not* comparable across rows — but the predicted risks are:
+
+```{r risks}
+nd <- head(new[c("age", "meno", "size", "grade3", "nodes", "hormon")], 4)
+round(sapply(packed, function(m) predict(m, nd)), 4)
+```
+
+Only `flat()` is available; the shrinkage priors are logistic-specific.
+
+## Exponential is a special case worth knowing
+
+For the exponential model `sigma` is fixed at 1, so the packaging Jacobian
+collapses to `-I` and the covariance passes through untouched. Two consequences:
+
+```{r exponential}
+e1  <- posterior(fits$exponential, time = 365)
+e10 <- posterior(fits$exponential, time = 3650)
+
+all.equal(e1$vcov, e10$vcov)                       # covariance is horizon-free
+round(coef(e10)[1] - coef(e1)[1], 6); round(log(10), 6)  # intercept shifts by log(t2/t1)
+```
+
+Because both models in a comparison carry the same `log t`, it cancels in the
+difference — the compatibility test for an exponential model is **exactly
+horizon-invariant**:
+
+```{r invariance}
+loc_e <- bpmfit(FM, data = new, family = "exponential", prior = flat())
+sapply(c(365, 1826, 3650), function(t)
+  bpmcheck(posterior(fits$exponential, time = t),
+           likelihood(loc_e, time = t))$statistic)
+```
+
+A p-value-versus-horizon profile only becomes informative once the model has a
+shape parameter.
+
+## Checking compatibility
+
+```{r check}
+loc_w <- bpmfit(FM, data = new, family = "weibull", prior = flat())
+bpmcheck(posterior(fits$weibull, time = TIME), likelihood(loc_w, time = TIME))
+```
+
+As with any model class, the local side must be a likelihood rather than a
+posterior, and the two cohorts must share the same design map.
+
+## Coefficients only
+
+`posterior()` with no `time` gives the horizon-free part, `-gamma/sigma`, which
+does not depend on the horizon:
+
+```{r lp}
+round(coef(posterior(fits$weibull)), 4)
+all.equal(coef(posterior(fits$weibull)),
+          coef(posterior(fits$weibull, time = TIME))[-1])
+```
+
+## Absorbing a model the package does not fit
+
+Nothing here is privileged. Any baseline specification collapses to a single
+number at a fixed horizon — a piecewise exponential with `k` cut points still
+produces a `p + 1` long packaged vector — so a model fitted elsewhere can be
+brought in through `bpm()` directly, given its coefficients and covariance on
+the packaged scale:
+
+```{r absorb}
+m <- posterior(fits$weibull, time = TIME)
+brought_in <- bpm(coef(m), m$vcov,
+                  formula = ~ age + meno + size + grade3 + nodes + hormon,
+                  family = binomial("cloglog"),
+                  xlevels = list(size = levels(dev$size)))
+all.equal(predict(brought_in, nd), predict(m, nd))
+```
+
+The covariance must be on the packaged scale, including the baseline
+uncertainty and its covariance with the coefficients. `bpm()` checks that the
+matrix is symmetric, positive semi-definite and correctly dimensioned, but it
+cannot check that a delta method was done correctly — that is worth verifying
+against the Monte Carlo covariance of the packaged vector over simulated
+datasets before relying on it.

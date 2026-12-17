@@ -36,12 +36,15 @@ bpmproject <- function(object, type = c("pm", "full"),
                        formula = NULL, data = NULL, family = NULL,
                        compute_divergence = TRUE, ...) {
   type <- match.arg(type)
-  switch(type,
+  cl <- match.call()
+  out <- switch(type,
     pm   = .bpmproj_pm(object, formula = formula, data = data,
                        family = family,
                        compute_divergence = compute_divergence, ...),
     full = stop('type = "full" projection is not yet implemented.', call. = FALSE)
   )
+  out$call <- cl   # show the user's bpmproject() call, not the internal helper's
+  out
 }
 
 # ------------------------------------------------------------------------------
@@ -82,9 +85,23 @@ bpmproject <- function(object, type = c("pm", "full"),
 
 .bpmproj_pm <- function(object, formula = NULL, data = NULL, family = NULL,
                          compute_divergence = TRUE, ...) {
-  cl          <- match.call()
+  cl <- match.call()
+
+  if (isTRUE(.is_cox(object)) || isTRUE(.is_survreg(object)))
+    stop("Projection of a survival fit is not implemented. Package it at a ",
+         "horizon first with posterior(object, time = ...); note that the ",
+         "projection machinery below is logit-specific.", call. = FALSE)
+
   post        <- object$posterior
   proj_family <- if (is.null(family)) post$family else family
+
+  # .pm_quadrature() below takes the posterior mean of plogis(eta), so the
+  # SOURCE posterior must be logit. `proj_family` is the target of the
+  # projection and may be anything glm.fit() accepts -- gaussian/identity gives
+  # a linear probability model, which is a supported use.
+  if (!identical(post$family$link, "logit"))
+    stop("Projection currently supports only a logit-linked posterior.",
+         call. = FALSE)
 
   if (is.null(formula)) {
     # Self-projection -----------------------------------------------------------
@@ -118,7 +135,7 @@ bpmproject <- function(object, type = c("pm", "full"),
         terms        = post$terms,
         contrasts    = post$contrasts,
         xlevels      = post$xlevels,
-        family       = proj_family,
+        family       = .clean_family(proj_family),
         kl_median    = div$kl_median,
         js_median    = div$js_median,
         call         = cl
@@ -156,10 +173,10 @@ bpmproject <- function(object, type = c("pm", "full"),
     structure(
       list(
         coefficients = fit$coefficients,
-        terms        = proj_terms,
+        terms        = .strip_env(proj_terms),
         contrasts    = proj_contrasts,
         xlevels      = proj_xlevels,
-        family       = proj_family,
+        family       = .clean_family(proj_family),
         kl_median    = div$kl_median,
         js_median    = div$js_median,
         call         = cl

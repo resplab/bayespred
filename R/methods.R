@@ -18,6 +18,22 @@ print.bpm <- function(x, ...) {
   invisible(x)
 }
 
+#' Print a horizon-free Cox bpm
+#'
+#' @param x A `bpm_lp` object.
+#' @param ... Ignored.
+#' @export
+print.bpm_lp <- function(x, ...) {
+  cat("Bayesian Prediction Model posterior (bpm), coefficients only\n")
+  cat("No baseline hazard: predictions are limited to the linear predictor.\n")
+  cat("Supply a horizon -- posterior(fit, time = ...) -- for absolute risk.\n\n")
+  cat("Coefficients:\n")
+  print(round(x$coefficients, 4))
+  cat("\nCovariance matrix:\n")
+  print(round(x$vcov, 6))
+  invisible(x)
+}
+
 #' Summarise a bpm posterior object
 #'
 #' Returns a structured summary of the `bpm` object for programmatic access.
@@ -66,6 +82,32 @@ vcov.bpm <- function(object, ...) object$vcov
 
 # ---- bpmfit methods ----------------------------------------------------------
 
+# Horizon-free parameters of a bpmfit: the bpm posterior for a GLM fit, or the
+# partial-likelihood estimates for a Cox fit (which has no intercept and no
+# link until posterior(fit, time) supplies one).
+.bpmfit_pars <- function(object) {
+  if (.is_cox(object))
+    return(list(coefficients = object$cox$coefficients,
+                vcov         = object$cox$vcov))
+  if (.is_survreg(object)) {
+    m <- .survreg_lp(object$survreg)
+    return(list(coefficients = m$coefficients, vcov = m$vcov))
+  }
+  list(coefficients = object$posterior$coefficients,
+       vcov         = object$posterior$vcov)
+}
+
+# n and event count for printing, from either response type.
+.bpmfit_n <- function(object) {
+  if (.is_cox(object))
+    return(list(n = object$cox$n, events = object$cox$events))
+  if (.is_survreg(object))
+    return(list(n = object$survreg$n, events = object$survreg$events))
+  if (is.null(object$model)) return(NULL)
+  y <- .as_binary01(model.response(object$model))
+  list(n = length(y), events = sum(y))
+}
+
 #' Print a bpmfit object
 #' @param x A `bpmfit` object.
 #' @param ... Ignored.
@@ -73,15 +115,21 @@ vcov.bpm <- function(object, ...) object$vcov
 print.bpmfit <- function(x, ...) {
   cat("Bayesian Prediction Model (bpmfit)\n\n")
   cat("Call:\n"); print(x$call); cat("\n")
-  cat("Prior: "); print(x$prior)
+  print(x$prior)
   cat("Fit method:", x$fit_method, "\n")
-  if (!is.null(x$model)) {
-    y <- model.response(x$model)
+  nn <- .bpmfit_n(x)
+  if (!is.null(nn))
     cat(sprintf("n = %d observations, %d events (%.1f%%)\n",
-                length(y), sum(y), 100 * mean(y)))
-  }
+                nn$n, nn$events, 100 * nn$events / nn$n))
   cat("\nCoefficients:\n")
-  print(round(x$posterior$coefficients, 4))
+  print(round(.bpmfit_pars(x)$coefficients, 4))
+  if (.is_cox(x) || .is_survreg(x))
+    cat("\nNo intercept: this is a survival fit. Use posterior(fit, time = ...)",
+        "to package\nit at a prediction horizon.\n")
+  if (.is_cox(x) && is.null(x$cox$X))
+    cat("No individual-level data stored; horizons available: time =",
+        paste(format(vapply(x$cox$horizons, `[[`, numeric(1), "time")),
+              collapse = ", "), "\n")
   invisible(x)
 }
 
@@ -94,8 +142,9 @@ print.bpmfit <- function(x, ...) {
 #' @return An object of class `"summary.bpmfit"`, printed via `print.summary.bpmfit`.
 #' @export
 summary.bpmfit <- function(object, ...) {
-  beta <- object$posterior$coefficients
-  se   <- sqrt(diag(object$posterior$vcov))
+  par  <- .bpmfit_pars(object)
+  beta <- par$coefficients
+  se   <- sqrt(diag(par$vcov))
   zval <- beta / se
   pval <- 2 * pnorm(-abs(zval))
 
@@ -106,15 +155,15 @@ summary.bpmfit <- function(object, ...) {
     `Pr(>|z|)`   = pval
   )
 
-  y <- if (!is.null(object$model)) model.response(object$model) else NULL
+  nn <- .bpmfit_n(object)
 
   structure(
     list(
       call         = object$call,
       prior        = object$prior,
       fit_method   = object$fit_method,
-      n            = if (!is.null(y)) length(y) else NA_integer_,
-      n_events     = if (!is.null(y)) sum(y)    else NA_integer_,
+      n            = if (!is.null(nn)) nn$n      else NA_integer_,
+      n_events     = if (!is.null(nn)) nn$events else NA_integer_,
       coefficients = coef_table
     ),
     class = "summary.bpmfit"
@@ -124,7 +173,7 @@ summary.bpmfit <- function(object, ...) {
 #' @export
 print.summary.bpmfit <- function(x, ...) {
   cat("Call:\n"); print(x$call); cat("\n")
-  cat("Prior: "); print(x$prior)
+  print(x$prior)
   cat("Fit method:", x$fit_method, "\n")
   if (!is.na(x$n))
     cat(sprintf("n = %d observations, %d events\n\n", x$n, x$n_events))
@@ -136,14 +185,21 @@ print.summary.bpmfit <- function(x, ...) {
 
 #' Extract coefficients from a bpmfit object
 #'
-#' @param object A `bpmfit` object.
-#' @param ... Ignored.
-#' @export
-coef.bpmfit <- function(object, ...) object$posterior$coefficients
-
-#' Extract the posterior covariance matrix from a bpmfit object
+#' For a Cox fit these are the partial-likelihood coefficients, with no
+#' intercept; use `coef(posterior(object, time))` for the packaged vector.
 #'
 #' @param object A `bpmfit` object.
 #' @param ... Ignored.
 #' @export
-vcov.bpmfit <- function(object, ...) object$posterior$vcov
+coef.bpmfit <- function(object, ...) .bpmfit_pars(object)$coefficients
+
+#' Extract the posterior covariance matrix from a bpmfit object
+#'
+#' For a Cox fit this is the partial-likelihood covariance; use
+#' `vcov(posterior(object, time))` for the packaged matrix, which additionally
+#' carries the baseline-hazard row and column.
+#'
+#' @param object A `bpmfit` object.
+#' @param ... Ignored.
+#' @export
+vcov.bpmfit <- function(object, ...) .bpmfit_pars(object)$vcov

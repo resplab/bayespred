@@ -1,8 +1,11 @@
 # Generics and methods for likelihood() and posterior().
 #
-# likelihood() fits the unpenalised (flat-prior) model on-the-fly and returns
-# the MLE and observed Fisher information — the data's contribution only,
-# independent of the prior.  Useful for multi-centre / federated settings.
+# likelihood() returns the data's likelihood contribution, independent of the
+# prior -- the quantity to share in multi-centre / federated settings. By
+# default it is the second-order expansion of the log-likelihood at the fitted
+# coefficients, built from the score and curvature stored by bpmfit(): no data
+# and no second fit are needed, and it exists even when the MLE does not
+# (separation). `refit = TRUE` restores the old route, an unpenalised refit.
 #
 # posterior() returns the bpm object stored on the fit, which contains the MAP
 # estimate, Laplace-approximated covariance, and family.
@@ -11,25 +14,58 @@
 
 #' Extract the likelihood contribution from a model
 #'
-#' Fits the unpenalised (flat-prior) logistic regression and returns the MLE
-#' and observed Fisher information — the data's contribution to inference,
-#' independent of the prior. This is the quantity to share in multi-centre or
-#' federated settings where sites contribute likelihood information for a later
-#' meta-analysis.
+#' Returns the data's contribution to inference, independent of the prior:
+#' the quantity to share in multi-centre or federated settings, where sites
+#' contribute likelihood information to a later meta-analysis.
 #'
-#' For the `flat()` prior the likelihood and posterior are identical, so the
-#' stored coefficients and vcov are returned directly without refitting.
+#' By default (`refit = FALSE`) the likelihood is summarised by its
+#' second-order expansion at the fitted coefficients \eqn{m}:
+#' \deqn{\ell(\beta) \approx \ell(m) + g^\top(\beta - m)
+#'   - \tfrac12 (\beta - m)^\top \Lambda (\beta - m),}
+#' where \eqn{g} and \eqn{\Lambda} are the log-likelihood's own score and
+#' curvature at \eqn{m} (for logistic regression \eqn{X^\top(y - \mu)} and
+#' \eqn{X^\top W X}). Every term belongs to the likelihood, so the prior used
+#' for the fit leaves no trace in the summary; it only chose the point at which
+#' the expansion is taken. These quantities are computed by [bpmfit()] at fit
+#' time and stored on the object, so neither the data nor a second fit is
+#' needed, and the summary exists even when the maximum-likelihood estimate
+#' does not (separation). It is returned as a Gaussian with mean
+#' \eqn{m + \Lambda^{-1} g} and covariance \eqn{\Lambda^{-1}}.
+#'
+#' With `refit = TRUE` the unpenalised (flat-prior) model is refitted and its
+#' MLE and inverse observed information are returned instead. This needs the
+#' data (the stored model frame, or `data`), and under separation it returns
+#' non-finite or arbitrarily large estimates.
+#'
+#' For the `flat()` prior the fitted coefficients are the MLE, so both routes
+#' return the stored posterior.
+#'
+#' For a Cox fit, `time` is required and the unpenalised partial-likelihood fit
+#' is packaged at that horizon; since only `flat()` is available for Cox, the
+#' likelihood and the posterior coincide.
 #'
 #' @param object A model object (e.g. `bpmfit`).
-#' @param data Data frame of the development sample. Required when `object` was
-#'   fitted with `model = FALSE`; ignored when the model frame is available.
-#' @param ... Currently unused.
-#' @return A named list with elements `coefficients` (MLE), `vcov`
-#'   (inverse observed Fisher information), and `family` (the family object,
-#'   carrying the link function and its inverse). The `family` field is
-#'   included so that recipients in a meta-analysis know the scale and link on
-#'   which the coefficients are expressed, and to support future extension to
-#'   other GLMs or survival models.
+#' @param data Data frame of the development sample. Used only when the stored
+#'   summary is unavailable (objects created by an older version) or when
+#'   `refit = TRUE`, and then only if `object` was fitted with `model = FALSE`.
+#' @param time Prediction horizon. Required for Cox fits, an error otherwise.
+#' @param refit Logical. `FALSE` (default) summarises the likelihood at the
+#'   fitted coefficients, from quantities stored at fit time. `TRUE` refits the
+#'   unpenalised model and returns its MLE.
+#' @param ... Must be empty. Anything passed here is an error rather than being
+#'   silently ignored, so a stale or misspelled argument name cannot be mistaken
+#'   for "no horizon supplied".
+#' @return A named list with elements `coefficients` and `vcov` (the mean and
+#'   covariance of the Gaussian summary; the MLE and inverse observed Fisher
+#'   information when `refit = TRUE` or the prior is flat) and `family` (the
+#'   family object, carrying the link function and its inverse). The `family`
+#'   field is included so that recipients in a meta-analysis know the scale and
+#'   link on which the coefficients are expressed. For a non-flat prior with
+#'   `refit = FALSE` the list also carries the ingredients of the expansion:
+#'   `at` (the fitted coefficients), `score` and `precision` (\eqn{g} and
+#'   \eqn{\Lambda}). When \eqn{\Lambda} is singular -- a predictor that does not
+#'   vary in the sample -- `coefficients` and `vcov` are `NULL` with a warning,
+#'   and the summary is still available in this information form.
 #' @seealso [posterior()]
 #' @export
 likelihood <- function(object, ...) UseMethod("likelihood")
@@ -42,10 +78,23 @@ likelihood <- function(object, ...) UseMethod("likelihood")
 #' It is self-contained and can be saved and deployed with [predict.bpm()]
 #' using base R only.
 #'
+#' For a Cox fit there is no posterior until a prediction horizon is chosen, so
+#' `time` is required. The returned `bpm` has
+#' \eqn{\hat\beta_+ = (\log \hat H_0(t), \hat\beta)} and the complementary
+#' log-log link; the first coefficient is named `"(Intercept)"` so the object
+#' behaves like any other `bpm` downstream. Its covariance combines the
+#' martingale variability of Breslow's estimator with that induced by estimating
+#' \eqn{\beta} (Tsiatis 1981; Lin 2007; Lopuhaä & Nane 2013).
+#'
 #' @param object A model object (e.g. `bpmfit`).
-#' @param ... Currently unused.
+#' @param time Prediction horizon. Required for Cox fits, an error otherwise.
+#'   The same fit can be packaged at as many horizons as wanted.
+#' @param ... Must be empty. Anything passed here is an error rather than being
+#'   silently ignored, so a stale or misspelled argument name cannot be mistaken
+#'   for "no horizon supplied".
 #' @return A `bpm` object with elements `coefficients` (MAP), `vcov`
-#'   (posterior covariance), `family`, `terms`, `contrasts`, and `xlevels`.
+#'   (posterior covariance), `family`, `terms`, `contrasts`, and `xlevels`;
+#'   for Cox fits also `time` and `H0`.
 #' @seealso [likelihood()], [predict.bpm()]
 #' @export
 posterior <- function(object, ...) UseMethod("posterior")
@@ -54,25 +103,69 @@ posterior <- function(object, ...) UseMethod("posterior")
 
 #' @rdname likelihood
 #' @export
-likelihood.bpmfit <- function(object, data = NULL, ...) {
+likelihood.bpmfit <- function(object, data = NULL, time = NULL, refit = FALSE,
+                              ...) {
+  .no_dots(..., .fn = "likelihood")
+  if (!is.logical(refit) || length(refit) != 1L || is.na(refit))
+    stop("`refit` must be TRUE or FALSE.", call. = FALSE)
+  # Cox: only flat() is supported, so the partial likelihood and the posterior
+  # coincide. Return the plain list this generic promises, not the bpm --
+  # posterior() is the entry point when a deployable object is wanted.
+  if (.is_cox(object) || .is_survreg(object)) {
+    m <- posterior(object, time = time)
+    if (is.null(time))
+      return(list(coefficients = m$coefficients, vcov = m$vcov,
+                  family = NULL, scale = "coefficients"))
+    return(list(coefficients = m$coefficients, vcov = m$vcov,
+                family = m$family, time = m$time, H0 = m$H0,
+                scale = "risk"))
+  }
+  if (!is.null(time))
+    stop("`time` applies only to survival fits.", call. = FALSE)
+
   post <- object$posterior
 
-  # Flat prior: likelihood == posterior, no refitting needed.
+  # Flat prior: the fitted coefficients are the MLE, so likelihood == posterior
+  # on either route.
   if (inherits(object$prior, "prior_flat"))
     return(list(coefficients = post$coefficients,
                 vcov         = post$vcov,
                 family       = post$family))
 
-  # Resolve design matrix and response from stored model frame or supplied data.
+  if (isTRUE(refit)) {
+    xy <- .bpmfit_xy(object, data)
+    flat_fit <- .fit_flat(xy$X, xy$y, post$family)
+    return(list(
+      coefficients = flat_fit$coefficients,
+      vcov         = flat_fit$vcov,
+      family       = post$family
+    ))
+  }
+
+  # Default: the expansion at the fitted coefficients. Objects made before the
+  # summary was stored at fit time get it computed now, at the same point --
+  # still no second fit.
+  s <- object$likelihood
+  if (is.null(s)) {
+    xy <- .bpmfit_xy(object, data)
+    s  <- .lik_summary_logit(xy$X, xy$y, post$coefficients)
+  }
+  .lik_from_summary(s, post$family)
+}
+
+# Design matrix and 0/1 response of a binomial bpmfit, from the stored model
+# frame or, failing that, from `data`.
+.bpmfit_xy <- function(object, data) {
+  post <- object$posterior
   if (!is.null(object$model)) {
     X <- model.matrix(post$terms, object$model,
                       contrasts.arg = post$contrasts)
-    y <- model.response(object$model)
+    y <- .as_binary01(model.response(object$model))
   } else if (!is.null(data)) {
     tt <- delete.response(post$terms)
     mf <- model.frame(tt, data, xlev = post$xlevels)
     X  <- model.matrix(tt, mf, contrasts.arg = post$contrasts)
-    y  <- data[[as.character(object$formula[[2L]])]]
+    y  <- .as_binary01(data[[as.character(object$formula[[2L]])]])
   } else {
     stop(
       "No model frame stored on the object. ",
@@ -80,15 +173,124 @@ likelihood.bpmfit <- function(object, data = NULL, ...) {
       call. = FALSE
     )
   }
+  list(X = X, y = y)
+}
 
-  flat_fit <- .fit_flat(X, y, post$family)
-  list(
-    coefficients = flat_fit$coefficients,
-    vcov         = flat_fit$vcov,
-    family       = post$family
-  )
+# Score and curvature of the binomial-logit log-likelihood at `b` (the fitted
+# coefficients). Aggregate p-vector / p x p quantities only; the data are not
+# kept. Returns NULL when `b` has non-finite entries (an aliased column), in
+# which case likelihood() falls back to the data, and fails there if absent.
+.lik_summary_logit <- function(X, y, b) {
+  b <- as.vector(b)
+  if (any(!is.finite(b))) return(NULL)
+  nm <- colnames(X)
+  mu <- stats::plogis(as.vector(X %*% b))
+  Lam <- crossprod(X, (mu * (1 - mu)) * X)
+  Lam <- (Lam + t(Lam)) / 2
+  dimnames(Lam) <- list(nm, nm)
+  list(at        = stats::setNames(b, nm),
+       score     = stats::setNames(as.vector(crossprod(X, y - mu)), nm),
+       precision = Lam)
+}
+
+# Gaussian form of a stored summary: mean at + Lambda^-1 g, covariance
+# Lambda^-1. A singular Lambda (a predictor constant in the sample) has no
+# covariance form; the information form is still returned.
+.lik_from_summary <- function(s, family) {
+  V <- tryCatch(solve(s$precision), error = function(e) NULL)
+  if (is.null(V)) {
+    warning("The likelihood's information matrix is singular (a predictor ",
+            "may not vary in this sample), so it has no mean/covariance form. ",
+            "Use the information form: `at`, `score`, `precision`.",
+            call. = FALSE)
+    b <- NULL
+  } else {
+    V <- (V + t(V)) / 2
+    b <- s$at + as.vector(V %*% s$score)
+    names(b) <- names(s$at)
+  }
+  list(coefficients = b, vcov = V, family = family,
+       at = s$at, score = s$score, precision = s$precision)
+}
+
+#' @rdname likelihood
+#' @param prior For a `bpm` object: the prior it was fitted under, as a prior
+#'   specification ([flat()], [log_f()] or [mvnormal()]). The likelihood is then
+#'   recovered from the coefficients and covariance alone -- no data -- which is
+#'   what a coordinating hub does with the fitted model a site sends it: with
+#'   \eqn{b} and \eqn{V} the fitted coefficients and covariance, the
+#'   likelihood's score and curvature at \eqn{b} are minus the prior's,
+#'   \eqn{g = -\nabla \log p(b)} and \eqn{\Lambda = V^{-1} - [-\nabla^2 \log
+#'   p(b)]}. Exact for these priors; [ridge()] and [jeffreys()] cannot be removed
+#'   without the data (use `likelihood()` on the `bpmfit` at the site). `V`
+#'   must be the model-based covariance of the fit under `prior`, not a robust
+#'   one.
+#' @export
+likelihood.bpm <- function(object, prior, ...) {
+  .no_dots(..., .fn = "likelihood")
+  if (missing(prior))
+    stop("Give the prior the model was fitted under, e.g. ",
+         "likelihood(m, prior = log_f(m = 2)).", call. = FALSE)
+  prior <- .as_prior(prior)
+  if (!is.null(object$time))
+    stop("Prior removal is not available for a survival model packaged at a ",
+         "horizon.", call. = FALSE)
+  b  <- object$coefficients
+  V  <- object$vcov
+  nm <- names(b)
+  if (is.null(nm) || is.null(V) || any(!is.finite(b)) || any(!is.finite(V)))
+    stop("`object` must carry finite, named coefficients and a covariance matrix.",
+         call. = FALSE)
+  if (inherits(prior, "prior_flat"))
+    return(list(coefficients = b, vcov = V, family = object$family))
+
+  if (inherits(prior, "prior_logf")) {
+    # log-F(m, m) on each slope: log density (m/2) b - m log(1 + e^b)
+    m   <- prior$m
+    idx <- which(nm != "(Intercept)")
+    p   <- stats::plogis(b[idx])
+    D   <- matrix(0, length(b), length(b))
+    D[cbind(idx, idx)] <- m * p * (1 - p)        # prior curvature
+    g   <- numeric(length(b)); g[idx] <- m * (p - 0.5)   # = -prior score
+  } else if (inherits(prior, "prior_mvnormal")) {
+    miss  <- setdiff(nm, names(prior$mean))
+    extra <- setdiff(names(prior$mean), nm)
+    if (length(miss) || length(extra))
+      stop("The mvnormal() prior does not match the model's coefficients.",
+           call. = FALSE)
+    D <- prior$precision[nm, nm, drop = FALSE]
+    g <- as.vector(D %*% (b - prior$mean[nm]))
+  } else {
+    stop("A ", class(prior)[1L], " prior cannot be removed from the fitted ",
+         "model alone; use likelihood() on the bpmfit, where the data are.",
+         call. = FALSE)
+  }
+  Lam <- solve(V) - D
+  Lam <- (Lam + t(Lam)) / 2
+  dimnames(Lam) <- list(nm, nm)
+  ev <- eigen(Lam, symmetric = TRUE, only.values = TRUE)$values
+  if (min(ev) <= 0)
+    stop("The recovered likelihood precision is not positive definite ",
+         "(smallest eigenvalue ", signif(min(ev), 3), "). Was `vcov` the ",
+         "model-based covariance of a fit under this prior?", call. = FALSE)
+  .lik_from_summary(list(at = b, score = stats::setNames(g, nm), precision = Lam),
+                    object$family)
 }
 
 #' @rdname posterior
 #' @export
-posterior.bpmfit <- function(object, ...) object$posterior
+posterior.bpmfit <- function(object, time = NULL, ...) {
+  .no_dots(..., .fn = "posterior")
+  # No horizon: the coefficient vector on its own is a legitimate summary, but
+  # it carries no baseline, so it can only produce a linear predictor.
+  if (.is_cox(object))
+    return(if (is.null(time)) .cox_lp(object$cox)
+           else .cox_posterior(object$cox, time))
+  if (.is_survreg(object))
+    return(if (is.null(time)) .survreg_lp(object$survreg)
+           else .survreg_augment(object$survreg, time))
+
+  if (!is.null(time))
+    stop("`time` applies only to survival fits.", call. = FALSE)
+  object$posterior
+}

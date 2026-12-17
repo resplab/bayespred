@@ -3,19 +3,16 @@
 .predict_bpm_core <- function(posterior, X_new, type, method, se.fit, interval) {
   beta    <- posterior$coefficients
   V       <- posterior$vcov
+  fam     <- posterior$family
+  linkinv <- fam$linkinv
   eta     <- as.numeric(X_new %*% beta)
   var_eta <- as.numeric(rowSums((X_new %*% V) * X_new))
   sigma   <- sqrt(pmax(var_eta, 0))
 
   # SE on the same scale as `type`, matching predict.glm() convention.
   # link:     SE of the linear predictor = sigma = sqrt(x'Vx)
-  # response: delta-method SE of the probability = mu(1-mu) * sigma
-  se_fit <- if (type == "link") {
-    sigma
-  } else {
-    mu_pe <- plogis(eta)
-    mu_pe * (1 - mu_pe) * sigma
-  }
+  # response: delta-method SE = |dmu/deta| * sigma, i.e. family$mu.eta()
+  se_fit <- if (type == "link") sigma else fam$mu.eta(eta) * sigma
 
   # ---- type = "link" ----------------------------------------------------------
   if (type == "link") {
@@ -40,9 +37,12 @@
   }
 
   # ---- type = "response" ------------------------------------------------------
+  if (identical(method, "pm_mackay") && !identical(fam$link, "logit"))
+    stop('`method = "pm_mackay"` is specific to the logit link.', call. = FALSE)
+
   fit <- switch(method,
-    pe        = plogis(eta),
-    pm        = .pm_quadrature(eta, sigma),
+    pe        = linkinv(eta),
+    pm        = .pm_quadrature(eta, sigma, linkinv = linkinv),
     pm_mackay = .pm_mackay(eta, sigma)
   )
 
@@ -56,8 +56,8 @@
                         row.names = rownames(X_new)))
     z <- qnorm(1 - (1 - interval) / 2)
     return(data.frame(fit    = fit,
-                      lwr    = plogis(eta - z * sigma),
-                      upr    = plogis(eta + z * sigma),
+                      lwr    = linkinv(eta - z * sigma),
+                      upr    = linkinv(eta + z * sigma),
                       se.fit = se_fit,
                       row.names = rownames(X_new)))
   }
@@ -114,8 +114,17 @@ predict.bpm <- function(object, newdata,
       call. = FALSE
     )
 
-  type   <- match.arg(type)
+  # A horizon-free Cox object has no baseline hazard, hence no link and no
+  # absolute risk. Its natural output is the linear predictor, so that is the
+  # default -- matching survival::predict.coxph(), whose default is type = "lp".
+  is_lp <- inherits(object, "bpm_lp")
+  type   <- if (missing(type) && is_lp) "link" else match.arg(type)
   method <- match.arg(method)
+
+  if (is_lp && type == "response")
+    stop("This Cox object carries no baseline hazard, so absolute risk is not ",
+         "defined. Use type = \"link\" for the linear predictor, or supply a ",
+         "horizon: posterior(fit, time = ...).", call. = FALSE)
 
   if (type == "terms")
     stop("`type = 'terms'` is not implemented for bpm objects.", call. = FALSE)
@@ -123,9 +132,25 @@ predict.bpm <- function(object, newdata,
   if (!is.null(interval) && isTRUE(se.fit))
     stop("`interval` and `se.fit = TRUE` cannot be used together.", call. = FALSE)
 
+  if (is.null(object$terms))
+    stop("This bpm carries no `terms`, so a design matrix cannot be built. ",
+         "Rebuild it with bpm(..., formula = ).", call. = FALSE)
+
   tt    <- delete.response(object$terms)
   mf_nd <- model.frame(tt, newdata, xlev = object$xlevels, na.action = na.action)
   X_new <- model.matrix(tt, mf_nd, contrasts.arg = object$contrasts)
+
+  # A coefficients-only object drops the intercept, but its design matrix must
+  # still be built from intercept-bearing terms: model.matrix() switches a
+  # factor to full dummy coding when the intercept is removed, which would
+  # silently produce one column too many. Select by name instead.
+  if (is_lp) {
+    miss <- setdiff(names(object$coefficients), colnames(X_new))
+    if (length(miss))
+      stop("`newdata` does not produce these model-matrix columns: ",
+           paste(miss, collapse = ", "), ".", call. = FALSE)
+    X_new <- X_new[, names(object$coefficients), drop = FALSE]
+  }
 
   .predict_bpm_core(object, X_new, type, method, se.fit, interval)
 }
@@ -200,7 +225,7 @@ predict.bpm <- function(object, newdata,
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x = rnorm(200), y = rbinom(200, 1, 0.3))
-#' fit <- bpmfit(y ~ x, data = d, prior = log_f(m = 2))
+#' fit <- bpmfit(y ~ x, data = d, family = "binomial", prior = log_f(m = 2))
 #'
 #' # glm-style
 #' predict(fit, data.frame(x = 0.5), type = "response")
@@ -227,6 +252,10 @@ predict.bpmfit <- function(object, newdata,
       "Use `predict(bpmproj_pm(fit), newdata)` instead.",
       call. = FALSE
     )
+
+  if (.is_cox(object) || .is_survreg(object))
+    stop("A survival fit has no predictions until a horizon is chosen. ",
+         "Use predict(posterior(object, time = ...), newdata).", call. = FALSE)
 
   type   <- match.arg(type)
   method <- match.arg(method)

@@ -2,3 +2,6 @@
 ^README\.html$
 ^LICENSE\.md$
 ^\.vscode$
+^.*\.Rproj$
+^\.Rproj\.user$
+^TODO\.md$
