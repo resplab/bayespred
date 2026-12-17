@@ -40,6 +40,15 @@ behaves like any other \code{bpm} downstream. Its covariance combines the
 martingale variability of Breslow's estimator with that induced by estimating
 \eqn{\beta} (Tsiatis 1981; Lin 2007; Lopuhaä & Nane 2013).
 }
+\examples{
+set.seed(1)
+d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+m <- posterior(fit)   # coefficients and covariance only
+m
+predict(m, newdata = d[1:5, ], method = "pm")
+}
 \seealso{
 \code{\link[=likelihood]{likelihood()}}, \code{\link[=predict.bpm]{predict.bpm()}}
 }

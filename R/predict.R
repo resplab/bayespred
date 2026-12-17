@@ -97,6 +97,14 @@
 #' @return See [predict.bpmfit()] for return-value details.
 #'
 #' @seealso [posterior()], [predict.bpmfit()]
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' m <- posterior(bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' predict(m, newdata = d[1:5, ], method = "pm")         # posterior mean
+#' predict(m, newdata = d[1:5, ], method = "pm_mackay")  # MacKay approximation
+#' predict(m, newdata = d[1:5, ], method = "pe")         # plug-in
 #' @export
 predict.bpm <- function(object, newdata,
                         type       = c("response", "link", "terms"),

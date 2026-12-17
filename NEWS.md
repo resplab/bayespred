@@ -2,9 +2,8 @@
 
 * Merges the development version (previously `bayespred.dev`).
 * Breaking changes:
-  * `bridge()` is renamed `ridge()`. `bridge()` still works for now but is
-    deprecated. Note that `library(survival)` attached after `bayespred` masks
-    `ridge()`; use `bayespred::ridge()` or the string `"ridge"`.
+  * `bridge()` is renamed `bayes_ridge()` (not `ridge()`, which survival
+    exports). `bridge()` still works for now but is deprecated.
   * `bpmfit()` now requires `family`; priors can also be given as strings.
 * New: `bpm()` constructor for coefficients-only deployable objects, and
   `bpmcheck()` to test compatibility between a model and new data.

@@ -11,6 +11,16 @@
 
 \item{...}{Ignored.}
 }
+\value{
+\code{x}, invisibly.
+}
 \description{
 Print a bpmproj_pm object
+}
+\examples{
+set.seed(1)
+d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
+print(bpmproject(fit))
 }

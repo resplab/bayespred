@@ -58,9 +58,9 @@ test_that("under separation the summary is finite while the refit is not", {
 })
 
 test_that("the default needs no data; refit = TRUE then needs `data`", {
-  f0 <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = ridge(),
+  f0 <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = bayes_ridge(),
                model = FALSE)
-  f1 <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = ridge())
+  f1 <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = bayes_ridge())
   expect_null(f0$model)
   expect_equal(likelihood(f0), likelihood(f1))
   expect_error(likelihood(f0, refit = TRUE), "No model frame")
@@ -88,7 +88,7 @@ test_that("a predictor that does not vary gives the information form, with a war
 })
 
 test_that("refit must be TRUE or FALSE", {
-  f <- bpmfit(y ~ x1, data = toy, family = "binomial", prior = ridge())
+  f <- bpmfit(y ~ x1, data = toy, family = "binomial", prior = bayes_ridge())
   expect_error(likelihood(f, refit = NA), "TRUE or FALSE")
   expect_error(likelihood(f, refit = "yes"), "TRUE or FALSE")
 })
@@ -126,9 +126,9 @@ test_that("hub side: under separation the summary is finite", {
 test_that("hub side: flat passes through; ridge, Jeffreys and a missing prior are errors", {
   f0 <- bpmfit(y ~ x1, data = toy, family = "binomial", prior = flat())
   expect_equal(likelihood(posterior(f0), prior = flat())$coefficients, coef(f0))
-  f <- bpmfit(y ~ x1, data = toy, family = "binomial", prior = ridge())
+  f <- bpmfit(y ~ x1, data = toy, family = "binomial", prior = bayes_ridge())
   expect_error(likelihood(posterior(f)), "Give the prior")
-  expect_error(likelihood(posterior(f), prior = ridge()), "cannot be removed")
+  expect_error(likelihood(posterior(f), prior = bayes_ridge()), "cannot be removed")
   expect_error(likelihood(posterior(f), prior = jeffreys()), "cannot be removed")
   pr <- mvnormal(c("(Intercept)" = 0, x2 = 0), diag(2))
   expect_error(likelihood(posterior(f), prior = pr), "does not match")

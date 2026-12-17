@@ -652,7 +652,7 @@ time.</p>
 <span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a></span>
 <span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a><span class="co"># Compare all four priors</span></span>
 <span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a>priors <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">flat =</span> <span class="fu">flat</span>(), <span class="at">jeffreys =</span> <span class="fu">jeffreys</span>(),</span>
-<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a>               <span class="at">logf =</span> <span class="fu">log_f</span>(<span class="at">m =</span> <span class="dv">2</span>), <span class="at">ridge =</span> <span class="fu">ridge</span>())</span>
+<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a>               <span class="at">logf =</span> <span class="fu">log_f</span>(<span class="at">m =</span> <span class="dv">2</span>), <span class="at">ridge =</span> <span class="fu">bayes_ridge</span>())</span>
 <span id="cb2-32"><a href="#cb2-32" tabindex="-1"></a><span class="fu">sapply</span>(priors, <span class="cf">function</span>(p) {</span>
 <span id="cb2-33"><a href="#cb2-33" tabindex="-1"></a>  <span class="fu">predict</span>(<span class="fu">bpmfit</span>(low <span class="sc">~</span> age <span class="sc">+</span> lwt <span class="sc">+</span> race <span class="sc">+</span> smoke <span class="sc">+</span> ht <span class="sc">+</span> ui,</span>
 <span id="cb2-34"><a href="#cb2-34" tabindex="-1"></a>                 <span class="at">data =</span> birthwt, <span class="at">family =</span> <span class="st">&quot;binomial&quot;</span>, <span class="at">prior =</span> p), new_pt)</span>

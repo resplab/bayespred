@@ -3,7 +3,7 @@ test_that("prior constructors return correct S3 classes", {
   expect_s3_class(jeffreys(),    c("prior_jeffreys", "bpm_prior"))
   expect_s3_class(log_f(),       c("prior_logf",     "bpm_prior"))
   expect_s3_class(log_f(m = 1), c("prior_logf",     "bpm_prior"))
-  expect_s3_class(ridge(),      c("prior_ridge",   "bpm_prior"))
+  expect_s3_class(bayes_ridge(),      c("prior_ridge",   "bpm_prior"))
 })
 
 test_that("log_f validates m", {
@@ -23,7 +23,7 @@ test_that("print.bpm_prior runs without error", {
   expect_output(print(flat()),     "flat")
   expect_output(print(jeffreys()), "Jeffreys")
   expect_output(print(log_f(2)),   "log-F")
-  expect_output(print(ridge()),   "Ridge")
+  expect_output(print(bayes_ridge()),   "Ridge")
 })
 
 test_that("priors can be given as strings", {
@@ -31,7 +31,9 @@ test_that("priors can be given as strings", {
   expect_equal(.as_prior("jeffreys"), jeffreys())
   expect_equal(.as_prior("log_f"),    log_f())
   expect_equal(.as_prior("logf"),     log_f())
-  expect_equal(.as_prior("ridge"),    ridge())
+  expect_equal(.as_prior("ridge"),    bayes_ridge())
+  expect_equal(.as_prior("bayes_ridge"), bayes_ridge())
+  expect_warning(expect_equal(bridge(), bayes_ridge()), "deprecated")
 })
 
 test_that(".as_prior passes prior objects through unchanged", {
@@ -52,8 +54,8 @@ test_that("bpmfit accepts a string prior", {
   expect_error(bpmfit(y ~ x1, data = toy, family = "binomial", prior = "nope"), "Unknown prior")
 })
 
-test_that("ridge() stores the prior it used, and that prior reproduces the fit", {
-  f  <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = ridge())
+test_that("bayes_ridge() stores the prior it used, and that prior reproduces the fit", {
+  f  <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = bayes_ridge())
   pf <- f$prior_fitted
   expect_identical(pf$type, "ridge")
   expect_gt(pf$lambda, 0)

@@ -57,7 +57,7 @@ predict(fit, new_pt, method="pe") # pe stand for plug-in estimate
 
 # Compare all four priors
 priors <- list(flat = flat(), jeffreys = jeffreys(),
-               logf = log_f(m = 2), ridge = ridge())
+               logf = log_f(m = 2), ridge = bayes_ridge())
 sapply(priors, function(p) {
   predict(bpmfit(low ~ age + lwt + race + smoke + ht + ui,
                  data = birthwt, family = "binomial", prior = p), new_pt)

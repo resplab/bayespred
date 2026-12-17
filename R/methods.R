@@ -7,6 +7,13 @@
 #'
 #' @param x A `bpm` object.
 #' @param ... Ignored.
+#' @return `x`, invisibly.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' m <- posterior(bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' print(m)
 #' @export
 print.bpm <- function(x, ...) {
   cat("Bayesian Prediction Model posterior (bpm)\n")
@@ -22,6 +29,11 @@ print.bpm <- function(x, ...) {
 #'
 #' @param x A `bpm_lp` object.
 #' @param ... Ignored.
+#' @return `x`, invisibly.
+#' @examples
+#' library(survival)
+#' fit <- bpmfit(Surv(time, status) ~ age + sex, data = lung, family = "cox", prior = flat())
+#' print(posterior(fit))   # no time horizon: coefficients only
 #' @export
 print.bpm_lp <- function(x, ...) {
   cat("Bayesian Prediction Model posterior (bpm), coefficients only\n")
@@ -43,6 +55,12 @@ print.bpm_lp <- function(x, ...) {
 #' @param ... Ignored.
 #' @return An object of class `"summary.bpm"` with elements `family`,
 #'   `coefficients` (table with Estimate and Std. Error), and `vcov`.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' m <- posterior(bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' summary(m)
 #' @export
 summary.bpm <- function(object, ...) {
   se  <- sqrt(diag(object$vcov))
@@ -71,12 +89,26 @@ print.summary.bpm <- function(x, ...) {
 #' Extract coefficients from a bpm object
 #' @param object A `bpm` object.
 #' @param ... Ignored.
+#' @return A named numeric vector of coefficients.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' m <- posterior(bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' coef(m)
 #' @export
 coef.bpm <- function(object, ...) object$coefficients
 
 #' Extract the posterior covariance matrix from a bpm object
 #' @param object A `bpm` object.
 #' @param ... Ignored.
+#' @return The covariance matrix of the coefficients.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' m <- posterior(bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' vcov(m)
 #' @export
 vcov.bpm <- function(object, ...) object$vcov
 
@@ -111,6 +143,13 @@ vcov.bpm <- function(object, ...) object$vcov
 #' Print a bpmfit object
 #' @param x A `bpmfit` object.
 #' @param ... Ignored.
+#' @return `x`, invisibly.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' print(fit)
 #' @export
 print.bpmfit <- function(x, ...) {
   cat("Bayesian Prediction Model (bpmfit)\n\n")
@@ -140,6 +179,12 @@ print.bpmfit <- function(x, ...) {
 #' @param object A `bpmfit` object.
 #' @param ... Ignored.
 #' @return An object of class `"summary.bpmfit"`, printed via `print.summary.bpmfit`.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' summary(fit)
 #' @export
 summary.bpmfit <- function(object, ...) {
   par  <- .bpmfit_pars(object)
@@ -190,6 +235,13 @@ print.summary.bpmfit <- function(x, ...) {
 #'
 #' @param object A `bpmfit` object.
 #' @param ... Ignored.
+#' @return A named numeric vector of coefficients.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' coef(fit)
 #' @export
 coef.bpmfit <- function(object, ...) .bpmfit_pars(object)$coefficients
 
@@ -201,5 +253,12 @@ coef.bpmfit <- function(object, ...) .bpmfit_pars(object)$coefficients
 #'
 #' @param object A `bpmfit` object.
 #' @param ... Ignored.
+#' @return The covariance matrix of the coefficients.
+#' @examples
+#' set.seed(1)
+#' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+#' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' vcov(fit)
 #' @export
 vcov.bpmfit <- function(object, ...) .bpmfit_pars(object)$vcov

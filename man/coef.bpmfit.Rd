@@ -11,7 +11,17 @@
 
 \item{...}{Ignored.}
 }
+\value{
+A named numeric vector of coefficients.
+}
 \description{
 For a Cox fit these are the partial-likelihood coefficients, with no
 intercept; use \code{coef(posterior(object, time))} for the packaged vector.
+}
+\examples{
+set.seed(1)
+d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
+d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
+fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+coef(fit)
 }

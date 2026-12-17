@@ -23,11 +23,13 @@ bpmfit(
 string \code{"binomial"} (equivalently \code{binomial(link = "logit")}) for a binary
 outcome, or one of \code{"cox"}, \code{"exponential"}, \code{"weibull"}, \code{"lognormal"},
 \code{"loglogistic"} for a \code{Surv()} response. It is checked against the
-response type, so a mismatch is an error rather than a silent default.}
+response type, so a mismatch is an error rather than a silent default.
+The survival families are experimental and currently accept only the flat
+prior.}
 
 \item{prior}{A prior specification created by \code{\link[=flat]{flat()}}, \code{\link[=jeffreys]{jeffreys()}},
-\code{\link[=log_f]{log_f()}}, \code{\link[=ridge]{ridge()}}, or \code{\link[=mvnormal]{mvnormal()}}. The first four may also be given
-as a bare string (\code{"flat"}, \code{"jeffreys"}, \code{"log_f"}, \code{"ridge"}), in which
+\code{\link[=log_f]{log_f()}}, \code{\link[=bayes_ridge]{bayes_ridge()}}, or \code{\link[=mvnormal]{mvnormal()}}. The first four may also be given
+as a bare string (\code{"flat"}, \code{"jeffreys"}, \code{"log_f"}, \code{"bayes_ridge"}), in which
 case the constructor's defaults are used. Default: \code{log_f(m = 2)}.}
 
 \item{model}{Logical. If \code{TRUE} (default), store the model frame on the
@@ -56,7 +58,7 @@ with base R only.}
 \item{\code{call}}{The matched call.}
 \item{\code{model}}{The model frame (if \code{model = TRUE}).}
 \item{\code{fit_method}}{Internal tag identifying the fitting backend.}
-\item{\code{prior_fitted}}{For \code{\link[=ridge]{ridge()}}: the prior actually used -- \code{lambda}
+\item{\code{prior_fitted}}{For \code{\link[=bayes_ridge]{bayes_ridge()}}: the prior actually used -- \code{lambda}
 (the REML-estimated penalty), the predictors' \code{center} and \code{scale}, and
 \code{precision}, the implied independent normal prior precision of each
 original-scale coefficient (0 for the unpenalised intercept). \code{NULL} for
@@ -87,5 +89,5 @@ predict(post, data.frame(x = 0.5))
 }
 \seealso{
 \code{\link[=predict.bpmfit]{predict.bpmfit()}}, \code{\link[=predict.bpm]{predict.bpm()}}, \code{\link[=posterior]{posterior()}},
-\code{\link[=flat]{flat()}}, \code{\link[=jeffreys]{jeffreys()}}, \code{\link[=log_f]{log_f()}}, \code{\link[=ridge]{ridge()}}, \code{\link[=mvnormal]{mvnormal()}}
+\code{\link[=flat]{flat()}}, \code{\link[=jeffreys]{jeffreys()}}, \code{\link[=log_f]{log_f()}}, \code{\link[=bayes_ridge]{bayes_ridge()}}, \code{\link[=mvnormal]{mvnormal()}}
 }
