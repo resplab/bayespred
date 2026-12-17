@@ -36,7 +36,7 @@
 
 # bayespred 0.1.0
 
-* Initial CRAN submission.
+* Initial release (GitHub).
 * Fits logistic regression under four shrinkage priors: flat, Jeffreys,
   log-F(m), and Bayesian Ridge.
 * Posterior mean prediction via 30-point Gauss-Hermite quadrature,
