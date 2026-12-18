@@ -1,9 +1,12 @@
 #' Fit a Bayesian prediction model
 #'
-#' Fits a logistic regression model under one of five priors and
-#' returns a self-contained `bpmfit` object. The deployable `bpm` posterior
-#' (coefficients, covariance, link) is stored as `$posterior` and can be
-#' extracted with [posterior()]. Both `bpmfit` and `bpm` objects accept
+#' Fits a regression-based prediction model, with the outcome model set by
+#' `family`, under one of five priors, and returns a self-contained `bpmfit`
+#' object. All priors are currently implemented for logistic regression
+#' (`family = "binomial"`); the survival families are experimental and accept
+#' only the flat prior, and further families are planned. The deployable `bpm`
+#' posterior (coefficients, covariance, link) is stored as `$posterior` and can
+#' be extracted with [posterior()]. Both `bpmfit` and `bpm` objects accept
 #' [predict()]; the latter always requires `newdata`.
 #'
 #' @param formula A model formula (same syntax as [stats::glm()]).
@@ -18,7 +21,9 @@
 #' @param prior A prior specification created by [flat()], [jeffreys()],
 #'   [log_f()], [bayes_ridge()], or [mvnormal()]. The first four may also be given
 #'   as a bare string (`"flat"`, `"jeffreys"`, `"log_f"`, `"bayes_ridge"`), in which
-#'   case the constructor's defaults are used. Default: `log_f(m = 2)`.
+#'   case the constructor's defaults are used. Default: [bayes_ridge()], whose
+#'   strength is estimated from the data and does not depend on the scale of
+#'   the predictors. The survival families currently require `prior = flat()`.
 #' @param model Logical. If `TRUE` (default), store the model frame on the
 #'   returned object (used by `predict()` when `newdata` is absent). With
 #'   `model = FALSE` the fit holds no individual-level data. For a Cox fit this
@@ -68,7 +73,7 @@
 #'
 #' @export
 bpmfit <- function(formula, data, family,
-                prior  = log_f(m = 2),
+                prior  = bayes_ridge(),
                 model  = TRUE,
                 time   = NULL,
                 ...) {

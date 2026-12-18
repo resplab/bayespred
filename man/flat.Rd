@@ -10,7 +10,8 @@ flat()
 A prior specification object of class \code{c("prior_flat", "bpm_prior")}.
 }
 \description{
-Equivalent to unpenalised logistic regression via \code{glm()}.
+Equivalent to unpenalised maximum likelihood (for example \code{glm()} for
+logistic regression, or \code{survival::coxph()} for a Cox model).
 }
 \examples{
 set.seed(1)
