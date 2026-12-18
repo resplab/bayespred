@@ -71,3 +71,8 @@ test_that("bayes_ridge() stores the prior it used, and that prior reproduces the
   expect_equal(unname(drop(b)), unname(coef(f)), tolerance = 1e-8)
   expect_null(bpmfit(y ~ x1, data = toy, family = "binomial", prior = flat())$prior_fitted)
 })
+
+test_that("the default prior is bayes_ridge()", {
+  fit <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial")
+  expect_s3_class(fit$prior, "prior_ridge")
+})

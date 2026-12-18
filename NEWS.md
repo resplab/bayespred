@@ -5,6 +5,9 @@
   * `bridge()` is renamed `bayes_ridge()` (not `ridge()`, which survival
     exports). `bridge()` still works for now but is deprecated.
   * `bpmfit()` now requires `family`; priors can also be given as strings.
+  * The default prior is now `bayes_ridge()` (was `log_f(m = 2)`): its
+    strength is learned from the data, it does not depend on the scale of
+    the predictors, and it extends to other model families.
 * New: `bpm()` constructor for coefficients-only deployable objects, and
   `bpmcheck()` to test compatibility between a model and new data.
 * New: Cox proportional hazards and parametric survival models (flat prior),

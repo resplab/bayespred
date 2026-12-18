@@ -8,7 +8,7 @@ bpmfit(
   formula,
   data,
   family,
-  prior = log_f(m = 2),
+  prior = bayes_ridge(),
   model = TRUE,
   time = NULL,
   ...
@@ -30,7 +30,9 @@ prior.}
 \item{prior}{A prior specification created by \code{\link[=flat]{flat()}}, \code{\link[=jeffreys]{jeffreys()}},
 \code{\link[=log_f]{log_f()}}, \code{\link[=bayes_ridge]{bayes_ridge()}}, or \code{\link[=mvnormal]{mvnormal()}}. The first four may also be given
 as a bare string (\code{"flat"}, \code{"jeffreys"}, \code{"log_f"}, \code{"bayes_ridge"}), in which
-case the constructor's defaults are used. Default: \code{log_f(m = 2)}.}
+case the constructor's defaults are used. Default: \code{\link[=bayes_ridge]{bayes_ridge()}}, whose
+strength is estimated from the data and does not depend on the scale of
+the predictors. The survival families currently require \code{prior = flat()}.}
 
 \item{model}{Logical. If \code{TRUE} (default), store the model frame on the
 returned object (used by \code{predict()} when \code{newdata} is absent). With
@@ -70,10 +72,13 @@ data or a refit.}
 }
 }
 \description{
-Fits a logistic regression model under one of five priors and
-returns a self-contained \code{bpmfit} object. The deployable \code{bpm} posterior
-(coefficients, covariance, link) is stored as \verb{$posterior} and can be
-extracted with \code{\link[=posterior]{posterior()}}. Both \code{bpmfit} and \code{bpm} objects accept
+Fits a regression-based prediction model, with the outcome model set by
+\code{family}, under one of five priors, and returns a self-contained \code{bpmfit}
+object. All priors are currently implemented for logistic regression
+(\code{family = "binomial"}); the survival families are experimental and accept
+only the flat prior, and further families are planned. The deployable \code{bpm}
+posterior (coefficients, covariance, link) is stored as \verb{$posterior} and can
+be extracted with \code{\link[=posterior]{posterior()}}. Both \code{bpmfit} and \code{bpm} objects accept
 \code{\link[=predict]{predict()}}; the latter always requires \code{newdata}.
 }
 \examples{

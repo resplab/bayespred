@@ -1,6 +1,7 @@
 #' Flat (improper) prior
 #'
-#' Equivalent to unpenalised logistic regression via `glm()`.
+#' Equivalent to unpenalised maximum likelihood (for example `glm()` for
+#' logistic regression, or `survival::coxph()` for a Cox model).
 #'
 #' @return A prior specification object of class `c("prior_flat", "bpm_prior")`.
 #' @examples
