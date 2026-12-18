@@ -2,18 +2,18 @@
 % Please edit documentation in R/inference.R
 \name{likelihood}
 \alias{likelihood}
-\alias{likelihood.bpmfit}
+\alias{likelihood.bpm_fit}
 \alias{likelihood.bpm}
 \title{Extract the likelihood contribution from a model}
 \usage{
 likelihood(object, ...)
 
-\method{likelihood}{bpmfit}(object, data = NULL, time = NULL, refit = FALSE, ...)
+\method{likelihood}{bpm_fit}(object, data = NULL, time = NULL, refit = FALSE, ...)
 
 \method{likelihood}{bpm}(object, prior, ...)
 }
 \arguments{
-\item{object}{A model object (e.g. \code{bpmfit}).}
+\item{object}{A model object (e.g. \code{bpm_fit}).}
 
 \item{...}{Must be empty. Anything passed here is an error rather than being
 silently ignored, so a stale or misspelled argument name cannot be mistaken
@@ -37,7 +37,7 @@ what a coordinating hub does with the fitted model a site sends it: with
 likelihood's score and curvature at \eqn{b} are minus the prior's,
 \eqn{g = -\nabla \log p(b)} and \eqn{\Lambda = V^{-1} - [-\nabla^2 \log
 p(b)]}. Exact for these priors; \code{\link[=bayes_ridge]{bayes_ridge()}} and \code{\link[=jeffreys]{jeffreys()}} cannot be removed
-without the data (use \code{likelihood()} on the \code{bpmfit} at the site). \code{V}
+without the data (use \code{likelihood()} on the \code{bpm_fit} at the site). \code{V}
 must be the model-based covariance of the fit under \code{prior}, not a robust
 one.}
 }
@@ -68,7 +68,7 @@ where \eqn{g} and \eqn{\Lambda} are the log-likelihood's own score and
 curvature at \eqn{m} (for logistic regression \eqn{X^\top(y - \mu)} and
 \eqn{X^\top W X}). Every term belongs to the likelihood, so the prior used
 for the fit leaves no trace in the summary; it only chose the point at which
-the expansion is taken. These quantities are computed by \code{\link[=bpmfit]{bpmfit()}} at fit
+the expansion is taken. These quantities are computed by \code{\link[=bpm_fit]{bpm_fit()}} at fit
 time and stored on the object, so neither the data nor a second fit is
 needed, and the summary exists even when the maximum-likelihood estimate
 does not (separation). It is returned as a Gaussian with mean
@@ -90,7 +90,7 @@ likelihood and the posterior coincide.
 set.seed(1)
 d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
 lik <- likelihood(fit)   # Gaussian summary of the likelihood alone
 lik$coefficients
 }

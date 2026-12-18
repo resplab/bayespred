@@ -5,12 +5,12 @@ toy_b <- local({
 })
 
 test_that("family is required", {
-  expect_error(bpmfit(y ~ x1, data = toy_b), "`family` is required")
+  expect_error(bpm_fit(y ~ x1, data = toy_b), "`family` is required")
 })
 
 test_that("\"binomial\" and binomial(logit) agree", {
-  a <- bpmfit(y ~ x1 + x2, data = toy_b, family = "binomial", prior = flat())
-  b <- bpmfit(y ~ x1 + x2, data = toy_b, family = binomial(link = "logit"),
+  a <- bpm_fit(y ~ x1 + x2, data = toy_b, family = "binomial", prior = flat())
+  b <- bpm_fit(y ~ x1 + x2, data = toy_b, family = binomial(link = "logit"),
               prior = flat())
   expect_equal(coef(a), coef(b))
   expect_equal(vcov(a), vcov(b))
@@ -19,18 +19,18 @@ test_that("\"binomial\" and binomial(logit) agree", {
 test_that("family is checked against the response", {
   skip_if_not_installed("survival")
   d <- data.frame(time = rexp(60), status = rbinom(60, 1, .7), x1 = rnorm(60))
-  expect_error(bpmfit(survival::Surv(time, status) ~ x1, data = d,
+  expect_error(bpm_fit(survival::Surv(time, status) ~ x1, data = d,
                       family = "binomial", prior = flat()),
                "response is a Surv")
-  expect_error(bpmfit(y ~ x1, data = toy_b, family = "cox", prior = flat()),
+  expect_error(bpm_fit(y ~ x1, data = toy_b, family = "cox", prior = flat()),
                "requires a Surv")
-  expect_error(bpmfit(survival::Surv(time, status) ~ x1, data = d,
+  expect_error(bpm_fit(survival::Surv(time, status) ~ x1, data = d,
                       family = binomial(), prior = flat()),
                "needs a survival family")
 })
 
 test_that("posterior() and likelihood() reject stray arguments", {
-  f <- bpmfit(y ~ x1, data = toy_b, family = "binomial", prior = flat())
+  f <- bpm_fit(y ~ x1, data = toy_b, family = "binomial", prior = flat())
   # `tau` was the old name for `time`; it must not be swallowed by `...`
   expect_error(posterior(f, tau = 5),   "Unused argument.*tau")
   expect_error(likelihood(f, tau = 5),  "Unused argument.*tau")
@@ -42,10 +42,10 @@ test_that("posterior() and likelihood() reject stray arguments", {
 })
 
 test_that("unknown families are rejected", {
-  expect_error(bpmfit(y ~ x1, data = toy_b, family = "poisson", prior = flat()),
+  expect_error(bpm_fit(y ~ x1, data = toy_b, family = "poisson", prior = flat()),
                "Unknown family")
-  expect_error(bpmfit(y ~ x1, data = toy_b, family = 42, prior = flat()),
+  expect_error(bpm_fit(y ~ x1, data = toy_b, family = 42, prior = flat()),
                "must be a family object")
-  expect_error(bpmfit(y ~ x1, data = toy_b, family = c("binomial", "cox"),
+  expect_error(bpm_fit(y ~ x1, data = toy_b, family = c("binomial", "cox"),
                       prior = flat()), "single string")
 })

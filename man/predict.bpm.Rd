@@ -40,27 +40,27 @@ probability in (0, 1). Cannot be combined with \code{se.fit = TRUE}.}
 \item{...}{Currently unused.}
 }
 \value{
-See \code{\link[=predict.bpmfit]{predict.bpmfit()}} for return-value details.
+See \code{\link[=predict.bpm_fit]{predict.bpm_fit()}} for return-value details.
 }
 \description{
 Computes predictions from a \code{bpm} object (the deployable posterior obtained
 via \code{\link[=posterior]{posterior()}}). Requires \code{newdata}; no training data is stored on a
-\code{bpm} object. For in-sample predictions, call \code{\link[=predict.bpmfit]{predict.bpmfit()}} on the
-original \code{bpmfit} instead.
+\code{bpm} object. For in-sample predictions, call \code{\link[=predict.bpm_fit]{predict.bpm_fit()}} on the
+original \code{bpm_fit} instead.
 }
 \details{
 The interface is intentionally compatible with \code{\link[stats:predict.glm]{stats::predict.glm()}}.
-See \code{\link[=predict.bpmfit]{predict.bpmfit()}} for full parameter documentation.
+See \code{\link[=predict.bpm_fit]{predict.bpm_fit()}} for full parameter documentation.
 }
 \examples{
 set.seed(1)
 d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-m <- posterior(bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+m <- posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
 predict(m, newdata = d[1:5, ], method = "pm")         # posterior mean
 predict(m, newdata = d[1:5, ], method = "pm_mackay")  # MacKay approximation
 predict(m, newdata = d[1:5, ], method = "pe")         # plug-in
 }
 \seealso{
-\code{\link[=posterior]{posterior()}}, \code{\link[=predict.bpmfit]{predict.bpmfit()}}
+\code{\link[=posterior]{posterior()}}, \code{\link[=predict.bpm_fit]{predict.bpm_fit()}}
 }

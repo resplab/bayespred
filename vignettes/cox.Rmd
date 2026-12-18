@@ -45,7 +45,7 @@ new <- harmonise(gbsg, cut(gbsg$size, c(0, 20, 50, Inf),
                  gbsg$grade, gbsg$rfstime, gbsg$status)
 
 # Same design map on both sides -- same variables, same factor levels, same
-# coding. bpmcheck() compares coefficient vectors and cannot verify provenance.
+# coding. bpm_check() compares coefficient vectors and cannot verify provenance.
 FM <- Surv(rfstime, status) ~ age + meno + size + grade3 + nodes + hormon
 TIME <- 1826   # five years
 
@@ -61,7 +61,7 @@ still match.
 ## Fitting
 
 ```{r fit}
-fit <- bpmfit(FM, data = dev, family = "cox", prior = flat())
+fit <- bpm_fit(FM, data = dev, family = "cox", prior = flat())
 fit
 ```
 
@@ -120,7 +120,7 @@ mean linear predictor.
 ## Compatibility with the new cohort
 
 ```{r check}
-bpmcheck(m5, likelihood(bpmfit(FM, data = new, family = "cox", prior = flat()),
+bpm_check(m5, likelihood(bpm_fit(FM, data = new, family = "cox", prior = flat()),
                         time = TIME))
 ```
 
@@ -129,8 +129,8 @@ That drops the baseline-hazard row: it asks whether the *hazard ratios*
 transport, ignoring whether the absolute risk does.
 
 ```{r check-lp}
-bpmcheck(posterior(fit),
-         likelihood(bpmfit(FM, data = new, family = "cox", prior = flat())))
+bpm_check(posterior(fit),
+         likelihood(bpm_fit(FM, data = new, family = "cox", prior = flat())))
 ```
 
 The two are exactly nested — the coefficients-only statistic is the
@@ -149,7 +149,7 @@ with identical hazards but different follow-up can conflict. A trend in the
 p-value across horizons is the signature:
 
 ```{r profile}
-loc <- bpmfit(FM, data = new, family = "cox", prior = flat())
+loc <- bpm_fit(FM, data = new, family = "cox", prior = flat())
 sapply(c(730, 1096, 1461, 1826), function(t)
-  round(bpmcheck(posterior(fit, time = t), likelihood(loc, time = t))$p.value, 4))
+  round(bpm_check(posterior(fit, time = t), likelihood(loc, time = t))$p.value, 4))
 ```

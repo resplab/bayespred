@@ -14,7 +14,7 @@ Description: Implements the pragmatic Bayesian workflow for clinical
     posterior, and computes the posterior mean of the predicted probability
     via Gauss-Hermite quadrature, MacKay's approximation, or self-projection.
     Cox proportional hazards and parametric survival models are supported
-    experimentally, with a flat prior only. The resulting 'bpmfit' objects are
+    experimentally, with a flat prior only. The resulting 'bpm_fit' objects are
     self-contained: prediction at deployment time requires only base R, with
     no dependency on 'mgcv' or 'brglm2'.
 License: MIT + file LICENSE

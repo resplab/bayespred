@@ -62,7 +62,7 @@ NULL
 }
 
 # A formula or terms object keeps the environment it was created in, and saving
-# the object serialises that environment. Inside bpmfit() that environment holds
+# the object serialises that environment. Inside bpm_fit() that environment holds
 # the development data, so a "data-free" bpm would silently carry it.
 # globalenv() is never serialised and still reaches attached packages (ns(),
 # poly(), ...) -- the same as any model fitted at top level. Not baseenv(): its

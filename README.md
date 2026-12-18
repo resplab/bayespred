@@ -35,7 +35,7 @@ birthwt$race <- factor(birthwt$race, levels = 1:3,
                        labels = c("white", "black", "other"))
 
 # Fit under log-F(2) prior (default)
-fit <- bpmfit(low ~ age + lwt + race + smoke + ht + ui,
+fit <- bpm_fit(low ~ age + lwt + race + smoke + ht + ui,
               data = birthwt, family = "binomial", prior = log_f(m = 2))
 
 # New patient
@@ -59,7 +59,7 @@ predict(fit, new_pt, method="pe") # pe stand for plug-in estimate
 priors <- list(flat = flat(), jeffreys = jeffreys(),
                logf = log_f(m = 2), ridge = bayes_ridge())
 sapply(priors, function(p) {
-  predict(bpmfit(low ~ age + lwt + race + smoke + ht + ui,
+  predict(bpm_fit(low ~ age + lwt + race + smoke + ht + ui,
                  data = birthwt, family = "binomial", prior = p), new_pt)
 })
 #>      flat  jeffreys      logf     ridge 
@@ -68,7 +68,7 @@ sapply(priors, function(p) {
 
 ## PM projection
 
-`bpmproject()` regresses the posterior-mean soft labels onto a design
+`bpm_project()` regresses the posterior-mean soft labels onto a design
 matrix, producing a standalone deployable model that approximates the
 posterior mean. All three aspects default to the main fit but can be
 overridden: `formula` (predictor set), `family` (link function), and
@@ -77,7 +77,7 @@ dataset).
 
 ``` r
 # Self-projection: same predictors as the main model
-proj <- bpmproject(fit)
+proj <- bpm_project(fit)
 coef(proj)
 #> (Intercept)         age         lwt   raceblack   raceother       smoke 
 #>  0.44166694 -0.01964942 -0.01408264  1.04757038  0.73220886  0.87796693 
@@ -87,7 +87,7 @@ predict(proj, new_pt)
 #> [1] 0.2646391
 
 # Custom projection: reduce to key predictors
-proj_simple <- bpmproject(fit, formula = ~ lwt + smoke + ht, data = birthwt)
+proj_simple <- bpm_project(fit, formula = ~ lwt + smoke + ht, data = birthwt)
 coef(proj_simple)
 #> (Intercept)         lwt       smoke          ht 
 #>  0.89934145 -0.01592837  0.61634742  1.45267647
@@ -95,7 +95,7 @@ predict(proj_simple, new_pt)
 #> [1] 0.3647052
 
 # Linear probability model — useful for nomograms
-proj_linear <- bpmproject(fit, family = gaussian(link = "identity"))
+proj_linear <- bpm_project(fit, family = gaussian(link = "identity"))
 #> Warning in .kl_bits(pm, q_fitted): NaNs produced
 #> Warning in .kl_bits(p, m): NaNs produced
 #> Warning in .kl_bits(q, m): NaNs produced
@@ -108,7 +108,7 @@ coef(proj_linear)
 #>  0.300494477  0.168657474
 ```
 
-The object returned by `bpmproject()` is fully self-contained and
+The object returned by `bpm_project()` is fully self-contained and
 requires only base R at deployment time.
 
 ## Full posterior

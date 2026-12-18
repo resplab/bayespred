@@ -74,11 +74,11 @@
 #'
 #' Computes predictions from a `bpm` object (the deployable posterior obtained
 #' via [posterior()]). Requires `newdata`; no training data is stored on a
-#' `bpm` object. For in-sample predictions, call [predict.bpmfit()] on the
-#' original `bpmfit` instead.
+#' `bpm` object. For in-sample predictions, call [predict.bpm_fit()] on the
+#' original `bpm_fit` instead.
 #'
 #' The interface is intentionally compatible with [stats::predict.glm()].
-#' See [predict.bpmfit()] for full parameter documentation.
+#' See [predict.bpm_fit()] for full parameter documentation.
 #'
 #' @param object A `bpm` object (obtained via [posterior()]).
 #' @param newdata A data frame of new observations. Always required.
@@ -94,14 +94,14 @@
 #'   [stats::na.pass].
 #' @param ... Currently unused.
 #'
-#' @return See [predict.bpmfit()] for return-value details.
+#' @return See [predict.bpm_fit()] for return-value details.
 #'
-#' @seealso [posterior()], [predict.bpmfit()]
+#' @seealso [posterior()], [predict.bpm_fit()]
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- posterior(bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
 #' predict(m, newdata = d[1:5, ], method = "pm")         # posterior mean
 #' predict(m, newdata = d[1:5, ], method = "pm_mackay")  # MacKay approximation
 #' predict(m, newdata = d[1:5, ], method = "pe")         # plug-in
@@ -117,7 +117,7 @@ predict.bpm <- function(object, newdata,
   if (missing(newdata) || is.null(newdata))
     stop(
       "`newdata` is required for `predict.bpm()`. ",
-      "To predict on the training data, call `predict()` on the `bpmfit` ",
+      "To predict on the training data, call `predict()` on the `bpm_fit` ",
       "object instead.",
       call. = FALSE
     )
@@ -165,9 +165,9 @@ predict.bpm <- function(object, newdata,
 
 # ------------------------------------------------------------------------------
 
-#' Predict from a bpmfit model
+#' Predict from a bpm_fit model
 #'
-#' Computes predictions from a fitted `bpmfit` object. The interface is
+#' Computes predictions from a fitted `bpm_fit` object. The interface is
 #' intentionally compatible with [stats::predict.glm()]: `type` controls the
 #' output scale and `se.fit` requests standard errors. The additional `method`
 #' argument selects the Bayesian computation used for `type = "response"`.
@@ -177,7 +177,7 @@ predict.bpm <- function(object, newdata,
 #' predict on new data from a portable, self-contained object, extract the
 #' posterior with [posterior()] and call [predict.bpm()] directly.
 #'
-#' @param object A `bpmfit` object.
+#' @param object A `bpm_fit` object.
 #' @param newdata A data frame of new observations. If omitted, predictions are
 #'   made on the training data (requires `model = TRUE` at fit time).
 #' @param type Character string controlling the output scale (same as
@@ -233,7 +233,7 @@ predict.bpm <- function(object, newdata,
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x = rnorm(200), y = rbinom(200, 1, 0.3))
-#' fit <- bpmfit(y ~ x, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = log_f(m = 2))
 #'
 #' # glm-style
 #' predict(fit, data.frame(x = 0.5), type = "response")
@@ -246,7 +246,7 @@ predict.bpm <- function(object, newdata,
 #' predict(fit, data.frame(x = 0.5), type = "link",   interval = 0.95)
 #'
 #' @export
-predict.bpmfit <- function(object, newdata,
+predict.bpm_fit <- function(object, newdata,
                         type       = c("response", "link", "terms"),
                         method     = c("pm", "pe", "pm_mackay"),
                         se.fit     = FALSE,
@@ -256,8 +256,8 @@ predict.bpmfit <- function(object, newdata,
                         ...) {
   if (identical(method, "pm_proj"))
     stop(
-      '`method = "pm_proj"` is no longer available on bpmfit objects. ',
-      "Use `predict(bpmproj_pm(fit), newdata)` instead.",
+      '`method = "pm_proj"` is no longer available on bpm_fit objects. ',
+      "Use `predict(bpm_proj_pm(fit), newdata)` instead.",
       call. = FALSE
     )
 
@@ -269,7 +269,7 @@ predict.bpmfit <- function(object, newdata,
   method <- match.arg(method)
 
   if (type == "terms")
-    stop("`type = 'terms'` is not implemented for bpmfit objects.", call. = FALSE)
+    stop("`type = 'terms'` is not implemented for bpm_fit objects.", call. = FALSE)
 
   if (!is.null(interval) && isTRUE(se.fit))
     stop("`interval` and `se.fit = TRUE` cannot be used together.", call. = FALSE)

@@ -4,11 +4,11 @@
 #' covariance matrix, without access to the development data. This is the entry
 #' point for working with a model someone else fitted and reported: given
 #' \eqn{\hat\beta} and \eqn{\hat\Sigma} from a publication, the resulting object
-#' can be used with [predict.bpm()] and [bpmcheck()] exactly as if it had come
+#' can be used with [predict.bpm()] and [bpm_check()] exactly as if it had come
 #' from [posterior()].
 #'
 #' `formula` is needed only to build the design matrix at prediction time. If it
-#' is omitted the object still carries everything [bpmcheck()] requires, but
+#' is omitted the object still carries everything [bpm_check()] requires, but
 #' [predict.bpm()] will not work.
 #'
 #' @param coefficients Named numeric vector of coefficients. Names must match
@@ -29,7 +29,7 @@
 #' @return A `bpm` object with the same structure as that returned by
 #'   [posterior()].
 #'
-#' @seealso [posterior()], [predict.bpm()], [bpmcheck()]
+#' @seealso [posterior()], [predict.bpm()], [bpm_check()]
 #'
 #' @examples
 #' # A published two-predictor model, reported as coefficients and covariance

@@ -2,19 +2,23 @@
 
 * Merges the development version (previously `bayespred.dev`).
 * Breaking changes:
+  * Functions are renamed to snake_case with a `bpm_` prefix: `bpmfit()` is
+    now `bpm_fit()`, `bpmcheck()` is `bpm_check()`, and `bpmproject()` is
+    `bpm_project()`. Their classes follow (`bpm_fit`, `bpm_check`,
+    `bpm_proj_pm`). There are no aliases for the old names.
   * `bridge()` is renamed `bayes_ridge()` (not `ridge()`, which survival
     exports). `bridge()` still works for now but is deprecated.
-  * `bpmfit()` now requires `family`; priors can also be given as strings.
+  * `bpm_fit()` now requires `family`; priors can also be given as strings.
   * The default prior is now `bayes_ridge()` (was `log_f(m = 2)`): its
     strength is learned from the data, it does not depend on the scale of
     the predictors, and it extends to other model families.
 * New: `bpm()` constructor for coefficients-only deployable objects, and
-  `bpmcheck()` to test compatibility between a model and new data.
+  `bpm_check()` to test compatibility between a model and new data.
 * New: Cox proportional hazards and parametric survival models (flat prior),
   with predictions at a stated time horizon.
 * Fix: the log-F covariance is now the Laplace covariance at the converged
   mode (previously evaluated one IRLS step before convergence).
-* Fix: `print()` no longer shows "Prior: Prior:", and `bpmproject()` objects
+* Fix: `print()` no longer shows "Prior: Prior:", and `bpm_project()` objects
   show the user's call.
 
 * New prior `mvnormal(mean, cov)`: a full-covariance Gaussian prior on all
@@ -27,7 +31,7 @@
 * `likelihood()` no longer refits an unpenalised model by default. For a
   non-flat prior it now returns the second-order expansion of the
   log-likelihood at the fitted coefficients, built from the score and
-  curvature that `bpmfit()` stores at fit time (new `likelihood` component).
+  curvature that `bpm_fit()` stores at fit time (new `likelihood` component).
   The prior leaves no trace in the result, no data or second fit is needed (so
   it works with `model = FALSE`), and it exists under separation, where the
   MLE does not. The list also carries the information form (`at`, `score`,

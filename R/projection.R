@@ -1,14 +1,14 @@
-#' Project a bpmfit onto a simplified deployable model
+#' Project a bpm_fit onto a simplified deployable model
 #'
 #' Unified entry point for all projection methods. Dispatches to the
 #' appropriate method based on `type`:
 #'
 #' * `"pm"` — posterior-mean projection: computes PM soft labels on the
 #'   development sample and regresses them onto a design matrix. The result is
-#'   a self-contained `bpmproj_pm` object requiring only base R at deployment.
+#'   a self-contained `bpm_proj_pm` object requiring only base R at deployment.
 #' * `"full"` — full Bayesian projection (not yet implemented).
 #'
-#' @param object A `bpmfit` object.
+#' @param object A `bpm_fit` object.
 #' @param type Character. Projection method. `"pm"` (default) for
 #'   posterior-mean projection; `"full"` is reserved for future use.
 #' @param formula Formula for the projection model. `NULL` (default) uses the
@@ -27,31 +27,31 @@
 #'   `$js_median` on the returned object.
 #' @param ... Currently unused.
 #'
-#' @return For `type = "pm"`, an object of class `"bpmproj_pm"` with elements
+#' @return For `type = "pm"`, an object of class `"bpm_proj_pm"` with elements
 #'   `coefficients`, `terms`, `contrasts`, `xlevels`, `family`, `call`,
 #'   `kl_median`, and `js_median`.
-#' @seealso [predict.bpmproj_pm()]
+#' @seealso [predict.bpm_proj_pm()]
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
-#' proj <- bpmproject(fit, type = "pm")
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
+#' proj <- bpm_project(fit, type = "pm")
 #' proj
 #' predict(proj, newdata = d[1:5, ])
 #' @export
-bpmproject <- function(object, type = c("pm", "full"),
+bpm_project <- function(object, type = c("pm", "full"),
                        formula = NULL, data = NULL, family = NULL,
                        compute_divergence = TRUE, ...) {
   type <- match.arg(type)
   cl <- match.call()
   out <- switch(type,
-    pm   = .bpmproj_pm(object, formula = formula, data = data,
+    pm   = .bpm_proj_pm(object, formula = formula, data = data,
                        family = family,
                        compute_divergence = compute_divergence, ...),
     full = stop('type = "full" projection is not yet implemented.', call. = FALSE)
   )
-  out$call <- cl   # show the user's bpmproject() call, not the internal helper's
+  out$call <- cl   # show the user's bpm_project() call, not the internal helper's
   out
 }
 
@@ -91,7 +91,7 @@ bpmproject <- function(object, type = c("pm", "full"),
 # ------------------------------------------------------------------------------
 # Internal PM projection implementation
 
-.bpmproj_pm <- function(object, formula = NULL, data = NULL, family = NULL,
+.bpm_proj_pm <- function(object, formula = NULL, data = NULL, family = NULL,
                          compute_divergence = TRUE, ...) {
   cl <- match.call()
 
@@ -148,7 +148,7 @@ bpmproject <- function(object, type = c("pm", "full"),
         js_median    = div$js_median,
         call         = cl
       ),
-      class = "bpmproj_pm"
+      class = "bpm_proj_pm"
     )
 
   } else {
@@ -189,7 +189,7 @@ bpmproject <- function(object, type = c("pm", "full"),
         js_median    = div$js_median,
         call         = cl
       ),
-      class = "bpmproj_pm"
+      class = "bpm_proj_pm"
     )
   }
 }
@@ -198,7 +198,7 @@ bpmproject <- function(object, type = c("pm", "full"),
 
 #' Predict from a PM-projected model
 #'
-#' @param object A `bpmproj_pm` object returned by [bpmproject()].
+#' @param object A `bpm_proj_pm` object returned by [bpm_project()].
 #' @param newdata A data frame of new observations.
 #' @param type `"response"` (default) for predicted probability;
 #'   `"link"` for the linear predictor.
@@ -206,15 +206,15 @@ bpmproject <- function(object, type = c("pm", "full"),
 #'   [stats::na.pass].
 #' @param ... Currently unused.
 #' @return A numeric vector.
-#' @seealso [bpmproject()]
+#' @seealso [bpm_project()]
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
-#' predict(bpmproject(fit), newdata = d[1:5, ])
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
+#' predict(bpm_project(fit), newdata = d[1:5, ])
 #' @export
-predict.bpmproj_pm <- function(object, newdata,
+predict.bpm_proj_pm <- function(object, newdata,
                                type      = c("response", "link"),
                                na.action = na.pass, ...) {
   type <- match.arg(type)
@@ -226,31 +226,31 @@ predict.bpmproj_pm <- function(object, newdata,
   as.numeric(object$family$linkinv(eta))
 }
 
-#' Extract coefficients from a bpmproj_pm object
-#' @param object A `bpmproj_pm` object.
+#' Extract coefficients from a bpm_proj_pm object
+#' @param object A `bpm_proj_pm` object.
 #' @param ... Ignored.
 #' @return A named numeric vector of coefficients.
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
-#' coef(bpmproject(fit))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
+#' coef(bpm_project(fit))
 #' @export
-coef.bpmproj_pm <- function(object, ...) object$coefficients
+coef.bpm_proj_pm <- function(object, ...) object$coefficients
 
-#' Print a bpmproj_pm object
-#' @param x A `bpmproj_pm` object.
+#' Print a bpm_proj_pm object
+#' @param x A `bpm_proj_pm` object.
 #' @param ... Ignored.
 #' @return `x`, invisibly.
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
-#' print(bpmproject(fit))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
+#' print(bpm_project(fit))
 #' @export
-print.bpmproj_pm <- function(x, ...) {
+print.bpm_proj_pm <- function(x, ...) {
   cat("PM-Projected Prediction Model\n\n")
   cat("Call:\n"); print(x$call); cat("\n")
   cat("Coefficients:\n")

@@ -39,6 +39,6 @@ d <- data.frame(x = rnorm(300))
 d$y <- rbinom(300, 1, plogis(-1 + 0.5 * d$x))
 pr  <- mvnormal(c("(Intercept)" = -1, x = 0.4),
                 matrix(c(0.25, 0, 0, 0.04), 2))
-fit <- bpmfit(y ~ x, data = d, family = "binomial", prior = pr)
+fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = pr)
 likelihood(fit)   # the data's contribution, prior removed
 }

@@ -54,7 +54,7 @@ c(dev = nrow(dev), new = nrow(new))
 shrinkage:
 
 ```{r fit}
-fit <- bpmfit(FM, data = dev, family = "binomial", prior = log_f(m = 2))
+fit <- bpm_fit(FM, data = dev, family = "binomial", prior = log_f(m = 2))
 fit
 ```
 
@@ -62,10 +62,10 @@ Four priors are available, as constructors or as strings:
 
 ```{r priors}
 sapply(c("flat", "jeffreys", "log_f", "bayes_ridge"),
-       function(p) coef(bpmfit(FM, data = dev, family = "binomial",
+       function(p) coef(bpm_fit(FM, data = dev, family = "binomial",
                                prior = p))[["X1"]])
-identical(coef(bpmfit(FM, data = dev, family = "binomial", prior = "jeffreys")),
-          coef(bpmfit(FM, data = dev, family = "binomial", prior = jeffreys())))
+identical(coef(bpm_fit(FM, data = dev, family = "binomial", prior = "jeffreys")),
+          coef(bpm_fit(FM, data = dev, family = "binomial", prior = jeffreys())))
 ```
 
 Strings take the constructor defaults, so use the constructor when you need an
@@ -112,14 +112,14 @@ compatibility test below.
 
 ## Is the model compatible with a new population?
 
-`bpmcheck()` asks whether the new population's coefficients are a plausible
+`bpm_check()` asks whether the new population's coefficients are a plausible
 draw from the model's own uncertainty. The local side must be a **likelihood** —
 the data's contribution with no prior mixed in — because the test needs two
 independent sources of information:
 
 ```{r check}
-local_fit <- bpmfit(FM, data = new, family = "binomial", prior = flat())
-bpmcheck(m, local_fit)
+local_fit <- bpm_fit(FM, data = new, family = "binomial", prior = flat())
+bpm_check(m, local_fit)
 ```
 
 The statistic is a Mahalanobis distance in the metric of the **summed**
@@ -138,16 +138,16 @@ Passing a `bpm` as the second argument is refused, because it already contains
 the prior's information:
 
 ```{r refuse, error = TRUE}
-bpmcheck(m, m)
+bpm_check(m, m)
 ```
 
 ## Projection
 
-`bpmproject()` reduces a fitted model to a simpler one that reproduces its
+`bpm_project()` reduces a fitted model to a simpler one that reproduces its
 predictions as closely as possible — useful when the deployed model must be
 smaller than the developed one.
 
 ```{r project}
-proj <- bpmproject(fit, type = "pm", formula = Y ~ X1 + X5, data = dev)
+proj <- bpm_project(fit, type = "pm", formula = Y ~ X1 + X5, data = dev)
 round(coef(proj), 4)
 ```

@@ -47,15 +47,15 @@ test_that(".as_prior rejects bad input", {
   expect_error(.as_prior(c("flat", "ridge")), "must be created by")
 })
 
-test_that("bpmfit accepts a string prior", {
-  by_string <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = "jeffreys")
-  by_object <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = jeffreys())
+test_that("bpm_fit accepts a string prior", {
+  by_string <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = "jeffreys")
+  by_object <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = jeffreys())
   expect_equal(coef(by_string), coef(by_object))
-  expect_error(bpmfit(y ~ x1, data = toy, family = "binomial", prior = "nope"), "Unknown prior")
+  expect_error(bpm_fit(y ~ x1, data = toy, family = "binomial", prior = "nope"), "Unknown prior")
 })
 
 test_that("bayes_ridge() stores the prior it used, and that prior reproduces the fit", {
-  f  <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = bayes_ridge())
+  f  <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = bayes_ridge())
   pf <- f$prior_fitted
   expect_identical(pf$type, "ridge")
   expect_gt(pf$lambda, 0)
@@ -69,10 +69,10 @@ test_that("bayes_ridge() stores the prior it used, and that prior reproduces the
     b  <- b + solve(crossprod(X, mu * (1 - mu) * X) + P, crossprod(X, y - mu) - P %*% b)
   }
   expect_equal(unname(drop(b)), unname(coef(f)), tolerance = 1e-8)
-  expect_null(bpmfit(y ~ x1, data = toy, family = "binomial", prior = flat())$prior_fitted)
+  expect_null(bpm_fit(y ~ x1, data = toy, family = "binomial", prior = flat())$prior_fitted)
 })
 
 test_that("the default prior is bayes_ridge()", {
-  fit <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial")
+  fit <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial")
   expect_s3_class(fit$prior, "prior_ridge")
 })

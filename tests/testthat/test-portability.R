@@ -1,8 +1,8 @@
-# Critical: bpmfit objects must survive saveRDS/readRDS and predict correctly
+# Critical: bpm_fit objects must survive saveRDS/readRDS and predict correctly
 # using only base R (no mgcv or brglm2 needed after loading).
 
-test_that("flat-prior bpmfit survives save/reload and predicts identically", {
-  fit         <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = flat())
+test_that("flat-prior bpm_fit survives save/reload and predicts identically", {
+  fit         <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = flat())
   pred_before <- predict(fit, new1)
   tmp <- tempfile(fileext = ".rds")
   on.exit(unlink(tmp), add = TRUE)
@@ -11,8 +11,8 @@ test_that("flat-prior bpmfit survives save/reload and predicts identically", {
   expect_equal(pred_before, pred_after)
 })
 
-test_that("bpmproject survives save/reload and predicts identically", {
-  proj        <- bpmproject(bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = log_f(m = 2)))
+test_that("bpm_project survives save/reload and predicts identically", {
+  proj        <- bpm_project(bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = log_f(m = 2)))
   pred_before <- predict(proj, new1)
   tmp <- tempfile(fileext = ".rds")
   on.exit(unlink(tmp), add = TRUE)
@@ -21,8 +21,8 @@ test_that("bpmproject survives save/reload and predicts identically", {
   expect_equal(pred_before, pred_after)
 })
 
-test_that("ridge-prior bpmfit survives save/reload and predicts identically", {
-  fit        <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = bayes_ridge())
+test_that("ridge-prior bpm_fit survives save/reload and predicts identically", {
+  fit        <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = bayes_ridge())
   pred_before <- predict(fit, new1)
   tmp <- tempfile(fileext = ".rds")
   on.exit(unlink(tmp), add = TRUE)
@@ -31,8 +31,8 @@ test_that("ridge-prior bpmfit survives save/reload and predicts identically", {
   expect_equal(pred_before, pred_after)
 })
 
-test_that("bpmfit object stores no mgcv/brglm2 class objects", {
-  fit  <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = bayes_ridge())
+test_that("bpm_fit object stores no mgcv/brglm2 class objects", {
+  fit  <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = bayes_ridge())
   # Check top-level and posterior-level for any gam/brglm class objects
   top_classes  <- unlist(lapply(fit, function(x) class(x)))
   post_classes <- unlist(lapply(fit$posterior, function(x) class(x)))
@@ -40,7 +40,7 @@ test_that("bpmfit object stores no mgcv/brglm2 class objects", {
 })
 
 test_that("predict after reload works with factor predictor", {
-  fit <- bpmfit(y ~ x1 + grp, data = toy, family = "binomial", prior = flat())
+  fit <- bpm_fit(y ~ x1 + grp, data = toy, family = "binomial", prior = flat())
   nd  <- data.frame(x1 = 0.2, grp = factor("B", levels = c("A", "B")))
   pred_before <- predict(fit, nd)
   tmp <- tempfile(fileext = ".rds")
@@ -50,8 +50,8 @@ test_that("predict after reload works with factor predictor", {
   expect_equal(pred_before, pred_after)
 })
 
-test_that("jeffreys-prior bpmfit survives save/reload", {
-  fit        <- bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = jeffreys())
+test_that("jeffreys-prior bpm_fit survives save/reload", {
+  fit        <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = jeffreys())
   pred_before <- predict(fit, new1)
   tmp <- tempfile(fileext = ".rds")
   on.exit(unlink(tmp), add = TRUE)
@@ -61,7 +61,7 @@ test_that("jeffreys-prior bpmfit survives save/reload", {
 })
 
 test_that("bpm posterior object survives save/reload and predicts identically", {
-  post        <- posterior(bpmfit(y ~ x1 + x2, data = toy, family = "binomial", prior = log_f(m = 2)))
+  post        <- posterior(bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = log_f(m = 2)))
   pred_before <- predict(post, new1)
   tmp <- tempfile(fileext = ".rds")
   on.exit(unlink(tmp), add = TRUE)
@@ -71,7 +71,7 @@ test_that("bpm posterior object survives save/reload and predicts identically", 
 })
 
 test_that("a bpm fitted inside a function does not capture that function's data", {
-  wrap <- function(dd) bpmfit(y ~ x1 + x2, data = dd, family = "binomial",
+  wrap <- function(dd) bpm_fit(y ~ x1 + x2, data = dd, family = "binomial",
                               prior = flat())
   f <- wrap(toy)
   expect_identical(environment(posterior(f)$terms), globalenv())
@@ -94,9 +94,9 @@ test_that("serialised bpm size does not grow with the development sample", {
   size <- function(n, family) {
     d <- sim(n)
     p <- if (family == "binomial")
-      posterior(bpmfit(y ~ x1 + x2, data = d, family = family, prior = flat()))
+      posterior(bpm_fit(y ~ x1 + x2, data = d, family = family, prior = flat()))
     else
-      posterior(bpmfit(survival::Surv(time, status) ~ x1 + x2, data = d,
+      posterior(bpm_fit(survival::Surv(time, status) ~ x1 + x2, data = d,
                        family = family, prior = flat()), time = 5)
     length(serialize(p, NULL))
   }

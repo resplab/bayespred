@@ -2,15 +2,15 @@
 % Please edit documentation in R/inference.R
 \name{posterior}
 \alias{posterior}
-\alias{posterior.bpmfit}
+\alias{posterior.bpm_fit}
 \title{Extract the posterior from a model}
 \usage{
 posterior(object, ...)
 
-\method{posterior}{bpmfit}(object, time = NULL, ...)
+\method{posterior}{bpm_fit}(object, time = NULL, ...)
 }
 \arguments{
-\item{object}{A model object (e.g. \code{bpmfit}).}
+\item{object}{A model object (e.g. \code{bpm_fit}).}
 
 \item{...}{Must be empty. Anything passed here is an error rather than being
 silently ignored, so a stale or misspelled argument name cannot be mistaken
@@ -25,7 +25,7 @@ A \code{bpm} object with elements \code{coefficients} (MAP), \code{vcov}
 for Cox fits also \code{time} and \code{H0}.
 }
 \description{
-Returns the \code{bpm} object stored on a \code{bpmfit} fit. The \code{bpm} object holds
+Returns the \code{bpm} object stored on a \code{bpm_fit} fit. The \code{bpm} object holds
 the MAP estimate, Laplace-approximated posterior covariance, family, and the
 model metadata needed for prediction (\code{terms}, \code{contrasts}, \code{xlevels}).
 It is self-contained and can be saved and deployed with \code{\link[=predict.bpm]{predict.bpm()}}
@@ -44,7 +44,7 @@ martingale variability of Breslow's estimator with that induced by estimating
 set.seed(1)
 d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
 m <- posterior(fit)   # coefficients and covariance only
 m
 predict(m, newdata = d[1:5, ], method = "pm")

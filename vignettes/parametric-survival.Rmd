@@ -63,7 +63,7 @@ TIME <- 1826
 
 ```{r fits}
 DISTS <- c("exponential", "weibull", "lognormal", "loglogistic")
-fits  <- lapply(DISTS, function(f) bpmfit(FM, data = dev, family = f,
+fits  <- lapply(DISTS, function(f) bpm_fit(FM, data = dev, family = f,
                                           prior = flat()))
 names(fits) <- DISTS
 sapply(fits, `[[`, "fit_method")
@@ -100,9 +100,9 @@ difference — the compatibility test for an exponential model is **exactly
 horizon-invariant**:
 
 ```{r invariance}
-loc_e <- bpmfit(FM, data = new, family = "exponential", prior = flat())
+loc_e <- bpm_fit(FM, data = new, family = "exponential", prior = flat())
 sapply(c(365, 1826, 3650), function(t)
-  bpmcheck(posterior(fits$exponential, time = t),
+  bpm_check(posterior(fits$exponential, time = t),
            likelihood(loc_e, time = t))$statistic)
 ```
 
@@ -112,8 +112,8 @@ shape parameter.
 ## Checking compatibility
 
 ```{r check}
-loc_w <- bpmfit(FM, data = new, family = "weibull", prior = flat())
-bpmcheck(posterior(fits$weibull, time = TIME), likelihood(loc_w, time = TIME))
+loc_w <- bpm_fit(FM, data = new, family = "weibull", prior = flat())
+bpm_check(posterior(fits$weibull, time = TIME), likelihood(loc_w, time = TIME))
 ```
 
 As with any model class, the local side must be a likelihood rather than a

@@ -8,7 +8,7 @@
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = flat())
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = flat())
 #' coef(fit)
 #' @export
 flat <- function() {
@@ -26,7 +26,7 @@ flat <- function() {
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = jeffreys())
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = jeffreys())
 #' coef(fit)
 #' @export
 jeffreys <- function() {
@@ -51,7 +51,7 @@ jeffreys <- function() {
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
 #' coef(fit)
 #' @export
 log_f <- function(m = 2) {
@@ -73,10 +73,10 @@ log_f <- function(m = 2) {
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
 #' coef(fit)
 #' # The same prior given as a string
-#' coef(bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = "bayes_ridge"))
+#' coef(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "bayes_ridge"))
 #' @export
 bayes_ridge <- function() {
   structure(list(type = "ridge"), class = c("prior_ridge", "bpm_prior"))
@@ -126,7 +126,7 @@ bridge <- function() {
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.5 * d$x))
 #' pr  <- mvnormal(c("(Intercept)" = -1, x = 0.4),
 #'                 matrix(c(0.25, 0, 0, 0.04), 2))
-#' fit <- bpmfit(y ~ x, data = d, family = "binomial", prior = pr)
+#' fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = pr)
 #' likelihood(fit)   # the data's contribution, prior removed
 #' @export
 mvnormal <- function(mean, cov = NULL) {
@@ -170,8 +170,8 @@ mvnormal <- function(mean, cov = NULL) {
 #' Coerce a prior specification
 #'
 #' Allows `prior` to be given as a bare string, so that
-#' `bpmfit(..., family = "binomial", prior = "jeffreys")` is equivalent to
-#' `bpmfit(..., family = "binomial", prior = jeffreys())`. Strings always use the constructor's
+#' `bpm_fit(..., family = "binomial", prior = "jeffreys")` is equivalent to
+#' `bpm_fit(..., family = "binomial", prior = jeffreys())`. Strings always use the constructor's
 #' default arguments; pass the constructor itself to set them, e.g.
 #' `log_f(m = 5)`.
 #'

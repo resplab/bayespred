@@ -1,12 +1,12 @@
 #' Fit a Bayesian prediction model
 #'
 #' Fits a regression-based prediction model, with the outcome model set by
-#' `family`, under one of five priors, and returns a self-contained `bpmfit`
+#' `family`, under one of five priors, and returns a self-contained `bpm_fit`
 #' object. All priors are currently implemented for logistic regression
 #' (`family = "binomial"`); the survival families are experimental and accept
 #' only the flat prior, and further families are planned. The deployable `bpm`
 #' posterior (coefficients, covariance, link) is stored as `$posterior` and can
-#' be extracted with [posterior()]. Both `bpmfit` and `bpm` objects accept
+#' be extracted with [posterior()]. Both `bpm_fit` and `bpm` objects accept
 #' [predict()]; the latter always requires `newdata`.
 #'
 #' @param formula A model formula (same syntax as [stats::glm()]).
@@ -35,7 +35,7 @@
 #'   to package any horizon, so for them `time` is only validated.
 #' @param ... Currently unused.
 #'
-#' @return An object of class `"bpmfit"` with components:
+#' @return An object of class `"bpm_fit"` with components:
 #' \describe{
 #'   \item{`posterior`}{A `bpm` object (see [posterior()]) containing the
 #'     deployable posterior: `coefficients` (MAP estimate), `vcov`
@@ -58,13 +58,13 @@
 #'     data or a refit.}
 #' }
 #'
-#' @seealso [predict.bpmfit()], [predict.bpm()], [posterior()],
+#' @seealso [predict.bpm_fit()], [predict.bpm()], [posterior()],
 #'   [flat()], [jeffreys()], [log_f()], [bayes_ridge()], [mvnormal()]
 #'
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x = rnorm(200), y = rbinom(200, 1, 0.3))
-#' fit <- bpmfit(y ~ x, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = log_f(m = 2))
 #' predict(fit, data.frame(x = 0.5))
 #'
 #' # Extract the deployable posterior and predict from it
@@ -72,7 +72,7 @@
 #' predict(post, data.frame(x = 0.5))
 #'
 #' @export
-bpmfit <- function(formula, data, family,
+bpm_fit <- function(formula, data, family,
                 prior  = bayes_ridge(),
                 model  = TRUE,
                 time   = NULL,
@@ -93,9 +93,9 @@ bpmfit <- function(formula, data, family,
   fam <- .resolve_family(family, y)
   if (!is.null(time)) time <- .check_horizons(time)
   if (identical(fam$kind, "cox"))
-    return(.bpmfit_cox(formula, data, prior, model, cl, time = time, ...))
+    return(.bpm_fit_cox(formula, data, prior, model, cl, time = time, ...))
   if (identical(fam$kind, "survreg"))
-    return(.bpmfit_survreg(formula, data, prior, model, cl, fam$dist, ...))
+    return(.bpm_fit_survreg(formula, data, prior, model, cl, fam$dist, ...))
   if (!is.null(time))
     stop("`time` applies only to survival fits.", call. = FALSE)
   family <- fam$family
@@ -146,6 +146,6 @@ bpmfit <- function(formula, data, family,
       # data nor a second (unpenalised) fit. Aggregate p x p quantities only.
       likelihood = .lik_summary_logit(X, y, fit_result$coefficients)
     ),
-    class = "bpmfit"
+    class = "bpm_fit"
   )
 }

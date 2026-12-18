@@ -83,7 +83,7 @@
 
   # The first element is named "(Intercept)" so that the object behaves like any
   # other bpm downstream -- model.matrix() supplies the leading 1, and the
-  # calibration-in-the-large component of bpmcheck() refers to it. For a Cox
+  # calibration-in-the-large component of bpm_check() refers to it. For a Cox
   # model it is log H0(time).
   nm <- c("(Intercept)", names(beta))
   coefs <- c(log(H0), beta)
@@ -145,7 +145,7 @@
 }
 
 # Fit the Cox model and stash everything needed to package it at any horizon.
-.bpmfit_cox <- function(formula, data, prior, model, cl, time = NULL,
+.bpm_fit_cox <- function(formula, data, prior, model, cl, time = NULL,
                         ties = "breslow", ...) {
   if (!inherits(prior, "prior_flat"))
     stop("Cox models currently support only `prior = flat()`; the log-F and ",
@@ -203,7 +203,7 @@
       model      = if (isTRUE(model)) fit$model else NULL,
       fit_method = paste0("coxph_", ties)
     ),
-    class = "bpmfit"
+    class = "bpm_fit"
   )
 }
 

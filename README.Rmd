@@ -45,7 +45,7 @@ birthwt$race <- factor(birthwt$race, levels = 1:3,
                        labels = c("white", "black", "other"))
 
 # Fit under log-F(2) prior (default)
-fit <- bpmfit(low ~ age + lwt + race + smoke + ht + ui,
+fit <- bpm_fit(low ~ age + lwt + race + smoke + ht + ui,
               data = birthwt, family = "binomial", prior = log_f(m = 2))
 
 # New patient
@@ -65,36 +65,36 @@ predict(fit, new_pt, method="pe") # pe stand for plug-in estimate
 priors <- list(flat = flat(), jeffreys = jeffreys(),
                logf = log_f(m = 2), ridge = bayes_ridge())
 sapply(priors, function(p) {
-  predict(bpmfit(low ~ age + lwt + race + smoke + ht + ui,
+  predict(bpm_fit(low ~ age + lwt + race + smoke + ht + ui,
                  data = birthwt, family = "binomial", prior = p), new_pt)
 })
 ```
 
 ## PM projection
 
-`bpmproject()` regresses the posterior-mean soft labels onto a design matrix,
+`bpm_project()` regresses the posterior-mean soft labels onto a design matrix,
 producing a standalone deployable model that approximates the posterior mean. All three
 aspects default to the main fit but can be overridden: `formula` (predictor
 set), `family` (link function), and `data` (can be the development sample,
 local site data, or any external dataset).
 
-```{r bpmproject}
+```{r bpm_project}
 # Self-projection: same predictors as the main model
-proj <- bpmproject(fit)
+proj <- bpm_project(fit)
 coef(proj)
 predict(proj, new_pt)
 
 # Custom projection: reduce to key predictors
-proj_simple <- bpmproject(fit, formula = ~ lwt + smoke + ht, data = birthwt)
+proj_simple <- bpm_project(fit, formula = ~ lwt + smoke + ht, data = birthwt)
 coef(proj_simple)
 predict(proj_simple, new_pt)
 
 # Linear probability model — useful for nomograms
-proj_linear <- bpmproject(fit, family = gaussian(link = "identity"))
+proj_linear <- bpm_project(fit, family = gaussian(link = "identity"))
 coef(proj_linear)
 ```
 
-The object returned by `bpmproject()` is fully self-contained and requires only
+The object returned by `bpm_project()` is fully self-contained and requires only
 base R at deployment time.
 
 

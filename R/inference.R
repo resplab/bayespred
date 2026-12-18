@@ -3,7 +3,7 @@
 # likelihood() returns the data's likelihood contribution, independent of the
 # prior -- the quantity to share in multi-centre / federated settings. By
 # default it is the second-order expansion of the log-likelihood at the fitted
-# coefficients, built from the score and curvature stored by bpmfit(): no data
+# coefficients, built from the score and curvature stored by bpm_fit(): no data
 # and no second fit are needed, and it exists even when the MLE does not
 # (separation). `refit = TRUE` restores the old route, an unpenalised refit.
 #
@@ -26,7 +26,7 @@
 #' curvature at \eqn{m} (for logistic regression \eqn{X^\top(y - \mu)} and
 #' \eqn{X^\top W X}). Every term belongs to the likelihood, so the prior used
 #' for the fit leaves no trace in the summary; it only chose the point at which
-#' the expansion is taken. These quantities are computed by [bpmfit()] at fit
+#' the expansion is taken. These quantities are computed by [bpm_fit()] at fit
 #' time and stored on the object, so neither the data nor a second fit is
 #' needed, and the summary exists even when the maximum-likelihood estimate
 #' does not (separation). It is returned as a Gaussian with mean
@@ -44,7 +44,7 @@
 #' is packaged at that horizon; since only `flat()` is available for Cox, the
 #' likelihood and the posterior coincide.
 #'
-#' @param object A model object (e.g. `bpmfit`).
+#' @param object A model object (e.g. `bpm_fit`).
 #' @param data Data frame of the development sample. Used only when the stored
 #'   summary is unavailable (objects created by an older version) or when
 #'   `refit = TRUE`, and then only if `object` was fitted with `model = FALSE`.
@@ -71,7 +71,7 @@
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
 #' lik <- likelihood(fit)   # Gaussian summary of the likelihood alone
 #' lik$coefficients
 #' @export
@@ -79,7 +79,7 @@ likelihood <- function(object, ...) UseMethod("likelihood")
 
 #' Extract the posterior from a model
 #'
-#' Returns the `bpm` object stored on a `bpmfit` fit. The `bpm` object holds
+#' Returns the `bpm` object stored on a `bpm_fit` fit. The `bpm` object holds
 #' the MAP estimate, Laplace-approximated posterior covariance, family, and the
 #' model metadata needed for prediction (`terms`, `contrasts`, `xlevels`).
 #' It is self-contained and can be saved and deployed with [predict.bpm()]
@@ -93,7 +93,7 @@ likelihood <- function(object, ...) UseMethod("likelihood")
 #' martingale variability of Breslow's estimator with that induced by estimating
 #' \eqn{\beta} (Tsiatis 1981; Lin 2007; Lopuhaä & Nane 2013).
 #'
-#' @param object A model object (e.g. `bpmfit`).
+#' @param object A model object (e.g. `bpm_fit`).
 #' @param time Prediction horizon. Required for Cox fits, an error otherwise.
 #'   The same fit can be packaged at as many horizons as wanted.
 #' @param ... Must be empty. Anything passed here is an error rather than being
@@ -107,18 +107,18 @@ likelihood <- function(object, ...) UseMethod("likelihood")
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
 #' m <- posterior(fit)   # coefficients and covariance only
 #' m
 #' predict(m, newdata = d[1:5, ], method = "pm")
 #' @export
 posterior <- function(object, ...) UseMethod("posterior")
 
-# ----- bpmfit methods ---------------------------------------------------------
+# ----- bpm_fit methods ---------------------------------------------------------
 
 #' @rdname likelihood
 #' @export
-likelihood.bpmfit <- function(object, data = NULL, time = NULL, refit = FALSE,
+likelihood.bpm_fit <- function(object, data = NULL, time = NULL, refit = FALSE,
                               ...) {
   .no_dots(..., .fn = "likelihood")
   if (!is.logical(refit) || length(refit) != 1L || is.na(refit))
@@ -148,7 +148,7 @@ likelihood.bpmfit <- function(object, data = NULL, time = NULL, refit = FALSE,
                 family       = post$family))
 
   if (isTRUE(refit)) {
-    xy <- .bpmfit_xy(object, data)
+    xy <- .bpm_fit_xy(object, data)
     flat_fit <- .fit_flat(xy$X, xy$y, post$family)
     return(list(
       coefficients = flat_fit$coefficients,
@@ -162,15 +162,15 @@ likelihood.bpmfit <- function(object, data = NULL, time = NULL, refit = FALSE,
   # still no second fit.
   s <- object$likelihood
   if (is.null(s)) {
-    xy <- .bpmfit_xy(object, data)
+    xy <- .bpm_fit_xy(object, data)
     s  <- .lik_summary_logit(xy$X, xy$y, post$coefficients)
   }
   .lik_from_summary(s, post$family)
 }
 
-# Design matrix and 0/1 response of a binomial bpmfit, from the stored model
+# Design matrix and 0/1 response of a binomial bpm_fit, from the stored model
 # frame or, failing that, from `data`.
-.bpmfit_xy <- function(object, data) {
+.bpm_fit_xy <- function(object, data) {
   post <- object$posterior
   if (!is.null(object$model)) {
     X <- model.matrix(post$terms, object$model,
@@ -237,7 +237,7 @@ likelihood.bpmfit <- function(object, data = NULL, time = NULL, refit = FALSE,
 #'   likelihood's score and curvature at \eqn{b} are minus the prior's,
 #'   \eqn{g = -\nabla \log p(b)} and \eqn{\Lambda = V^{-1} - [-\nabla^2 \log
 #'   p(b)]}. Exact for these priors; [bayes_ridge()] and [jeffreys()] cannot be removed
-#'   without the data (use `likelihood()` on the `bpmfit` at the site). `V`
+#'   without the data (use `likelihood()` on the `bpm_fit` at the site). `V`
 #'   must be the model-based covariance of the fit under `prior`, not a robust
 #'   one.
 #' @export
@@ -277,7 +277,7 @@ likelihood.bpm <- function(object, prior, ...) {
     g <- as.vector(D %*% (b - prior$mean[nm]))
   } else {
     stop("A ", class(prior)[1L], " prior cannot be removed from the fitted ",
-         "model alone; use likelihood() on the bpmfit, where the data are.",
+         "model alone; use likelihood() on the bpm_fit, where the data are.",
          call. = FALSE)
   }
   Lam <- solve(V) - D
@@ -294,7 +294,7 @@ likelihood.bpm <- function(object, prior, ...) {
 
 #' @rdname posterior
 #' @export
-posterior.bpmfit <- function(object, time = NULL, ...) {
+posterior.bpm_fit <- function(object, time = NULL, ...) {
   .no_dots(..., .fn = "posterior")
   # No horizon: the coefficient vector on its own is a legitimate summary, but
   # it carries no baseline, so it can only produce a linear predictor.

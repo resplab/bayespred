@@ -12,7 +12,7 @@
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- posterior(bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
 #' print(m)
 #' @export
 print.bpm <- function(x, ...) {
@@ -32,7 +32,7 @@ print.bpm <- function(x, ...) {
 #' @return `x`, invisibly.
 #' @examples
 #' library(survival)
-#' fit <- bpmfit(Surv(time, status) ~ age + sex, data = lung, family = "cox", prior = flat())
+#' fit <- bpm_fit(Surv(time, status) ~ age + sex, data = lung, family = "cox", prior = flat())
 #' print(posterior(fit))   # no time horizon: coefficients only
 #' @export
 print.bpm_lp <- function(x, ...) {
@@ -59,7 +59,7 @@ print.bpm_lp <- function(x, ...) {
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- posterior(bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
 #' summary(m)
 #' @export
 summary.bpm <- function(object, ...) {
@@ -94,7 +94,7 @@ print.summary.bpm <- function(x, ...) {
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- posterior(bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
 #' coef(m)
 #' @export
 coef.bpm <- function(object, ...) object$coefficients
@@ -107,17 +107,17 @@ coef.bpm <- function(object, ...) object$coefficients
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- posterior(bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
 #' vcov(m)
 #' @export
 vcov.bpm <- function(object, ...) object$vcov
 
-# ---- bpmfit methods ----------------------------------------------------------
+# ---- bpm_fit methods ----------------------------------------------------------
 
-# Horizon-free parameters of a bpmfit: the bpm posterior for a GLM fit, or the
+# Horizon-free parameters of a bpm_fit: the bpm posterior for a GLM fit, or the
 # partial-likelihood estimates for a Cox fit (which has no intercept and no
 # link until posterior(fit, time) supplies one).
-.bpmfit_pars <- function(object) {
+.bpm_fit_pars <- function(object) {
   if (.is_cox(object))
     return(list(coefficients = object$cox$coefficients,
                 vcov         = object$cox$vcov))
@@ -130,7 +130,7 @@ vcov.bpm <- function(object, ...) object$vcov
 }
 
 # n and event count for printing, from either response type.
-.bpmfit_n <- function(object) {
+.bpm_fit_n <- function(object) {
   if (.is_cox(object))
     return(list(n = object$cox$n, events = object$cox$events))
   if (.is_survreg(object))
@@ -140,28 +140,28 @@ vcov.bpm <- function(object, ...) object$vcov
   list(n = length(y), events = sum(y))
 }
 
-#' Print a bpmfit object
-#' @param x A `bpmfit` object.
+#' Print a bpm_fit object
+#' @param x A `bpm_fit` object.
 #' @param ... Ignored.
 #' @return `x`, invisibly.
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
 #' print(fit)
 #' @export
-print.bpmfit <- function(x, ...) {
-  cat("Bayesian Prediction Model (bpmfit)\n\n")
+print.bpm_fit <- function(x, ...) {
+  cat("Bayesian Prediction Model (bpm_fit)\n\n")
   cat("Call:\n"); print(x$call); cat("\n")
   print(x$prior)
   cat("Fit method:", x$fit_method, "\n")
-  nn <- .bpmfit_n(x)
+  nn <- .bpm_fit_n(x)
   if (!is.null(nn))
     cat(sprintf("n = %d observations, %d events (%.1f%%)\n",
                 nn$n, nn$events, 100 * nn$events / nn$n))
   cat("\nCoefficients:\n")
-  print(round(.bpmfit_pars(x)$coefficients, 4))
+  print(round(.bpm_fit_pars(x)$coefficients, 4))
   if (.is_cox(x) || .is_survreg(x))
     cat("\nNo intercept: this is a survival fit. Use posterior(fit, time = ...)",
         "to package\nit at a prediction horizon.\n")
@@ -172,22 +172,22 @@ print.bpmfit <- function(x, ...) {
   invisible(x)
 }
 
-#' Summarise a bpmfit object
+#' Summarise a bpm_fit object
 #'
 #' Returns a coefficient table analogous to `summary.glm`.
 #'
-#' @param object A `bpmfit` object.
+#' @param object A `bpm_fit` object.
 #' @param ... Ignored.
-#' @return An object of class `"summary.bpmfit"`, printed via `print.summary.bpmfit`.
+#' @return An object of class `"summary.bpm_fit"`, printed via `print.summary.bpm_fit`.
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
 #' summary(fit)
 #' @export
-summary.bpmfit <- function(object, ...) {
-  par  <- .bpmfit_pars(object)
+summary.bpm_fit <- function(object, ...) {
+  par  <- .bpm_fit_pars(object)
   beta <- par$coefficients
   se   <- sqrt(diag(par$vcov))
   zval <- beta / se
@@ -200,7 +200,7 @@ summary.bpmfit <- function(object, ...) {
     `Pr(>|z|)`   = pval
   )
 
-  nn <- .bpmfit_n(object)
+  nn <- .bpm_fit_n(object)
 
   structure(
     list(
@@ -211,12 +211,12 @@ summary.bpmfit <- function(object, ...) {
       n_events     = if (!is.null(nn)) nn$events else NA_integer_,
       coefficients = coef_table
     ),
-    class = "summary.bpmfit"
+    class = "summary.bpm_fit"
   )
 }
 
 #' @export
-print.summary.bpmfit <- function(x, ...) {
+print.summary.bpm_fit <- function(x, ...) {
   cat("Call:\n"); print(x$call); cat("\n")
   print(x$prior)
   cat("Fit method:", x$fit_method, "\n")
@@ -228,37 +228,37 @@ print.summary.bpmfit <- function(x, ...) {
   invisible(x)
 }
 
-#' Extract coefficients from a bpmfit object
+#' Extract coefficients from a bpm_fit object
 #'
 #' For a Cox fit these are the partial-likelihood coefficients, with no
 #' intercept; use `coef(posterior(object, time))` for the packaged vector.
 #'
-#' @param object A `bpmfit` object.
+#' @param object A `bpm_fit` object.
 #' @param ... Ignored.
 #' @return A named numeric vector of coefficients.
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
 #' coef(fit)
 #' @export
-coef.bpmfit <- function(object, ...) .bpmfit_pars(object)$coefficients
+coef.bpm_fit <- function(object, ...) .bpm_fit_pars(object)$coefficients
 
-#' Extract the posterior covariance matrix from a bpmfit object
+#' Extract the posterior covariance matrix from a bpm_fit object
 #'
 #' For a Cox fit this is the partial-likelihood covariance; use
 #' `vcov(posterior(object, time))` for the packaged matrix, which additionally
 #' carries the baseline-hazard row and column.
 #'
-#' @param object A `bpmfit` object.
+#' @param object A `bpm_fit` object.
 #' @param ... Ignored.
 #' @return The covariance matrix of the coefficients.
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
 #' vcov(fit)
 #' @export
-vcov.bpmfit <- function(object, ...) .bpmfit_pars(object)$vcov
+vcov.bpm_fit <- function(object, ...) .bpm_fit_pars(object)$vcov

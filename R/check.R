@@ -27,9 +27,9 @@
 
 # Pull (coefficients, vcov) out of the prior argument.
 .check_prior <- function(x) {
-  if (inherits(x, "bpmfit")) x <- posterior(x)
+  if (inherits(x, "bpm_fit")) x <- posterior(x)
   if (!is.list(x) || is.null(x$coefficients) || is.null(x$vcov))
-    stop("`prior` must be a bpm object, a bpmfit, or a list with ",
+    stop("`prior` must be a bpm object, a bpm_fit, or a list with ",
          "`coefficients` and `vcov`.", call. = FALSE)
   list(coefficients = x$coefficients, vcov = as.matrix(x$vcov))
 }
@@ -40,10 +40,10 @@
     stop("`local` must carry the new sample's likelihood, not its posterior. ",
          "A bpm object already contains the prior's information, so comparing ",
          "it with `prior` double-counts and the test loses its validity. ",
-         "Pass the bpmfit itself, or `likelihood(fit)`.", call. = FALSE)
-  if (inherits(x, "bpmfit")) x <- likelihood(x)
+         "Pass the bpm_fit itself, or `likelihood(fit)`.", call. = FALSE)
+  if (inherits(x, "bpm_fit")) x <- likelihood(x)
   if (!is.list(x) || is.null(x$coefficients) || is.null(x$vcov))
-    stop("`local` must be a bpmfit, the result of `likelihood()`, or a list ",
+    stop("`local` must be a bpm_fit, the result of `likelihood()`, or a list ",
          "with `coefficients` and `vcov`.", call. = FALSE)
   list(coefficients = x$coefficients, vcov = as.matrix(x$vcov))
 }
@@ -96,9 +96,9 @@
 #' compatibility rather than evidence of it.
 #'
 #' @param prior The transferred model, as a `bpm` object (see [bpm()] and
-#'   [posterior()]), a `bpmfit`, or any list carrying `coefficients` and
+#'   [posterior()]), a `bpm_fit`, or any list carrying `coefficients` and
 #'   `vcov`.
-#' @param local The new sample's likelihood contribution: a `bpmfit` (from
+#' @param local The new sample's likelihood contribution: a `bpm_fit` (from
 #'   which [likelihood()] is taken), the result of [likelihood()], or a list
 #'   carrying `coefficients` and `vcov`. A `bpm` object is rejected — see
 #'   Details.
@@ -108,7 +108,7 @@
 #'   matrix.
 #' @param ... Currently unused.
 #'
-#' @return An object of class `"bpmcheck"` with elements `statistic`, `df`,
+#' @return An object of class `"bpm_check"` with elements `statistic`, `df`,
 #'   `p.value`, `components` (a data frame with one row per component),
 #'   `delta` (the coefficient difference), `vcov` (the combined covariance),
 #'   and `call`.
@@ -124,20 +124,20 @@
 #' set.seed(1)
 #' dev <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
 #' dev$y <- rbinom(500, 1, plogis(-1 + 0.8 * dev$x1 - 0.5 * dev$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = dev, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = dev, family = "binomial", prior = log_f(m = 2))
 #'
 #' # A compatible new sample
 #' new <- data.frame(x1 = rnorm(400), x2 = rnorm(400))
 #' new$y <- rbinom(400, 1, plogis(-1 + 0.8 * new$x1 - 0.5 * new$x2))
-#' bpmcheck(fit, bpmfit(y ~ x1 + x2, data = new, family = "binomial", prior = flat()))
+#' bpm_check(fit, bpm_fit(y ~ x1 + x2, data = new, family = "binomial", prior = flat()))
 #'
 #' # A population with a shifted intercept
 #' shift <- data.frame(x1 = rnorm(400), x2 = rnorm(400))
 #' shift$y <- rbinom(400, 1, plogis(0.7 + 0.8 * shift$x1 - 0.5 * shift$x2))
-#' bpmcheck(fit, bpmfit(y ~ x1 + x2, data = shift, family = "binomial", prior = flat()))
+#' bpm_check(fit, bpm_fit(y ~ x1 + x2, data = shift, family = "binomial", prior = flat()))
 #'
 #' @export
-bpmcheck <- function(prior, local, Psi = NULL, ...) {
+bpm_check <- function(prior, local, Psi = NULL, ...) {
   cl <- match.call()
 
   pr <- .check_prior(prior)
@@ -235,13 +235,13 @@ bpmcheck <- function(prior, local, Psi = NULL, ...) {
       scale      = if (cf_scale) "coefficients" else "risk",
       call       = cl
     ),
-    class = "bpmcheck"
+    class = "bpm_check"
   )
 }
 
 #' Print a compatibility test
 #'
-#' @param x A `bpmcheck` object.
+#' @param x A `bpm_check` object.
 #' @param digits Number of significant digits.
 #' @param ... Ignored.
 #' @return `x`, invisibly.
@@ -249,12 +249,12 @@ bpmcheck <- function(prior, local, Psi = NULL, ...) {
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpmfit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
 #' new <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' new$y <- rbinom(300, 1, plogis(-1 + 0.8 * new$x1 - 0.5 * new$x2))
-#' print(bpmcheck(fit, bpmfit(y ~ x1 + x2, data = new, family = "binomial", prior = flat())))
+#' print(bpm_check(fit, bpm_fit(y ~ x1 + x2, data = new, family = "binomial", prior = flat())))
 #' @export
-print.bpmcheck <- function(x, digits = 4, ...) {
+print.bpm_check <- function(x, digits = 4, ...) {
   cat("Model-data compatibility test\n")
   if (identical(x$scale, "coefficients"))
     cat("Coefficients only: no baseline hazard, so calibration-in-the-large\n",
