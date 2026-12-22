@@ -115,7 +115,8 @@ NULL
   vars <- vapply(attr(terms_obj, "variables"), deparse, "")[-1L]
   xlev <- lapply(vars, function(v) {
     col <- mf[[v]]
-    if (!is.null(levels(col))) levels(col) else NULL
+    # model.matrix() turns text into a factor, so its levels must be kept too
+    if (is.character(col)) levels(as.factor(col)) else levels(col)
   })
   names(xlev) <- vars
   xlev[!vapply(xlev, is.null, NA)]

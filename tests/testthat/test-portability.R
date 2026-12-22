@@ -103,3 +103,19 @@ test_that("serialised bpm size does not grow with the development sample", {
   for (fam in c("binomial", "cox", "weibull"))
     expect_lt(size(5000, fam) - size(200, fam), 1000, label = fam)
 })
+
+test_that("text predictors keep their categories", {
+  d <- toy
+  d$grp <- as.character(d$grp)
+  ff <- bpm_fit(y ~ x1 + grp, data = toy, family = "binomial", prior = flat())
+  fc <- bpm_fit(y ~ x1 + grp, data = d, family = "binomial", prior = flat())
+  one <- data.frame(x1 = 0.3, grp = "B")
+  expect_equal(coef(fc), coef(ff))
+  expect_equal(predict(fc, one), predict(ff, one))
+  expect_equal(predict(bpm_posterior(fc), one), predict(ff, one))
+  expect_equal(predict(bpm_project(fc), one), predict(bpm_project(ff), one))
+  two <- data.frame(x1 = 0.3, grp = c("B", "C"))
+  expect_error(predict(fc, two), "new level")
+  custom <- bpm_project(fc, formula = ~ grp, data = d)
+  expect_error(predict(custom, two), "new level")
+})
