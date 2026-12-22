@@ -76,3 +76,14 @@ test_that("the default prior is bayes_ridge()", {
   fit <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial")
   expect_s3_class(fit$prior, "prior_ridge")
 })
+
+test_that("a prior masked by another package gives a helpful error", {
+  fake <- new.env()
+  fake$flat <- function() list(type = "not ours")
+  attach(fake, name = "package:fakepkg", warn.conflicts = FALSE)
+  on.exit(detach("package:fakepkg", character.only = TRUE))
+  expect_error(bpm_fit(y ~ x1, data = toy, family = "binomial", prior = fake$flat()),
+               "flat\\(\\) is currently masked by package:fakepkg.*bayespred::flat")
+  expect_s3_class(bpm_fit(y ~ x1, data = toy, family = "binomial", prior = "flat")$prior,
+                  "prior_flat")
+})

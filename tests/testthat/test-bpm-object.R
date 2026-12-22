@@ -15,7 +15,7 @@ test_that("bpm() output predicts like a bpm_fit posterior", {
   d <- data.frame(x1 = rnorm(200), x2 = rnorm(200))
   d$y <- rbinom(200, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
   fit  <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = flat())
-  post <- posterior(fit)
+  post <- bpm_posterior(fit)
 
   rebuilt <- bpm(coef(post), post$vcov, formula = ~ x1 + x2)
   nd <- data.frame(x1 = c(-1, 0, 1), x2 = c(0.5, 0, -0.5))

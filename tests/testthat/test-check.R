@@ -93,11 +93,11 @@ test_that("bpm_fit as `local` uses the likelihood, not the posterior", {
   g <- bpm_fit(y ~ x1, data = d2, family = "binomial", prior = log_f(m = 2))   # non-flat prior
 
   expect_equal(bpm_check(f, g)$statistic,
-               bpm_check(f, likelihood(g))$statistic)
+               bpm_check(f, bpm_likelihood(g))$statistic)
   # and differs from what the (wrong) posterior route would give
   expect_false(isTRUE(all.equal(
     bpm_check(f, g)$statistic,
-    bpm_check(f, unclass(posterior(g))[c("coefficients", "vcov")])$statistic)))
+    bpm_check(f, unclass(bpm_posterior(g))[c("coefficients", "vcov")])$statistic)))
 })
 
 test_that("mismatched coefficient names are an error", {

@@ -29,16 +29,16 @@ test_that("family is checked against the response", {
                "needs a survival family")
 })
 
-test_that("posterior() and likelihood() reject stray arguments", {
+test_that("bpm_posterior() and bpm_likelihood() reject stray arguments", {
   f <- bpm_fit(y ~ x1, data = toy_b, family = "binomial", prior = flat())
   # `tau` was the old name for `time`; it must not be swallowed by `...`
-  expect_error(posterior(f, tau = 5),   "Unused argument.*tau")
-  expect_error(likelihood(f, tau = 5),  "Unused argument.*tau")
-  expect_error(posterior(f, horizon = 5), "Unused argument.*horizon")
+  expect_error(bpm_posterior(f, tau = 5),   "Unused argument.*tau")
+  expect_error(bpm_likelihood(f, tau = 5),  "Unused argument.*tau")
+  expect_error(bpm_posterior(f, horizon = 5), "Unused argument.*horizon")
   # A bare second argument matches `time` positionally, so it reaches the
   # survival-only check rather than the dots guard.
-  expect_error(posterior(f, 5), "only to survival fits")
-  expect_no_error(posterior(f))
+  expect_error(bpm_posterior(f, 5), "only to survival fits")
+  expect_no_error(bpm_posterior(f))
 })
 
 test_that("unknown families are rejected", {

@@ -74,7 +74,7 @@ Cox: the log-F and Jeffreys priors are logistic-specific.
 horizons as wanted without refitting:
 
 ```{r package}
-m5 <- posterior(fit, time = TIME)
+m5 <- bpm_posterior(fit, time = TIME)
 round(coef(m5), 4)
 c(H0_5y = m5$H0, link = m5$family$link)
 ```
@@ -99,17 +99,17 @@ round(predict(m5, nd, interval = 0.95), 4)
 Only the intercept moves with the horizon; the log hazard ratios do not:
 
 ```{r horizons}
-sapply(c(730, 1826, 2555), function(t) round(coef(posterior(fit, time = t)), 3))
+sapply(c(730, 1826, 2555), function(t) round(coef(bpm_posterior(fit, time = t)), 3))
 ```
 
 ## Without a horizon
 
-`posterior()` with no `time` returns the coefficients only — no baseline, so no
+`bpm_posterior()` with no `time` returns the coefficients only — no baseline, so no
 absolute risk, but the linear predictor (the prognostic index) is still well
 defined and is what `predict()` gives:
 
 ```{r lp}
-lp <- posterior(fit)
+lp <- bpm_posterior(fit)
 class(lp)
 round(predict(lp, nd), 4)     # default type is "link", as in predict.coxph()
 ```
@@ -120,7 +120,7 @@ mean linear predictor.
 ## Compatibility with the new cohort
 
 ```{r check}
-bpm_check(m5, likelihood(bpm_fit(FM, data = new, family = "cox", prior = flat()),
+bpm_check(m5, bpm_likelihood(bpm_fit(FM, data = new, family = "cox", prior = flat()),
                         time = TIME))
 ```
 
@@ -129,8 +129,8 @@ That drops the baseline-hazard row: it asks whether the *hazard ratios*
 transport, ignoring whether the absolute risk does.
 
 ```{r check-lp}
-bpm_check(posterior(fit),
-         likelihood(bpm_fit(FM, data = new, family = "cox", prior = flat())))
+bpm_check(bpm_posterior(fit),
+         bpm_likelihood(bpm_fit(FM, data = new, family = "cox", prior = flat())))
 ```
 
 The two are exactly nested — the coefficients-only statistic is the
@@ -151,5 +151,5 @@ p-value across horizons is the signature:
 ```{r profile}
 loc <- bpm_fit(FM, data = new, family = "cox", prior = flat())
 sapply(c(730, 1096, 1461, 1826), function(t)
-  round(bpm_check(posterior(fit, time = t), likelihood(loc, time = t))$p.value, 4))
+  round(bpm_check(bpm_posterior(fit, time = t), bpm_likelihood(loc, time = t))$p.value, 4))
 ```

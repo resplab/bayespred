@@ -6,7 +6,7 @@
 #' (`family = "binomial"`); the survival families are experimental and accept
 #' only the flat prior, and further families are planned. The deployable `bpm`
 #' posterior (coefficients, covariance, link) is stored as `$posterior` and can
-#' be extracted with [posterior()]. Both `bpm_fit` and `bpm` objects accept
+#' be extracted with [bpm_posterior()]. Both `bpm_fit` and `bpm` objects accept
 #' [predict()]; the latter always requires `newdata`.
 #'
 #' @param formula A model formula (same syntax as [stats::glm()]).
@@ -37,7 +37,7 @@
 #'
 #' @return An object of class `"bpm_fit"` with components:
 #' \describe{
-#'   \item{`posterior`}{A `bpm` object (see [posterior()]) containing the
+#'   \item{`posterior`}{A `bpm` object (see [bpm_posterior()]) containing the
 #'     deployable posterior: `coefficients` (MAP estimate), `vcov`
 #'     (Laplace-approximated posterior covariance), `family`, `terms`,
 #'     `contrasts`, and `xlevels`. This is everything needed for prediction
@@ -54,11 +54,11 @@
 #'     other priors.}
 #'   \item{`likelihood`}{The log-likelihood's score and curvature at the
 #'     fitted coefficients (aggregate quantities only), from which
-#'     [likelihood()] builds the data's likelihood contribution without the
+#'     [bpm_likelihood()] builds the data's likelihood contribution without the
 #'     data or a refit.}
 #' }
 #'
-#' @seealso [predict.bpm_fit()], [predict.bpm()], [posterior()],
+#' @seealso [predict.bpm_fit()], [predict.bpm()], [bpm_posterior()],
 #'   [flat()], [jeffreys()], [log_f()], [bayes_ridge()], [mvnormal()]
 #'
 #' @examples
@@ -68,7 +68,7 @@
 #' predict(fit, data.frame(x = 0.5))
 #'
 #' # Extract the deployable posterior and predict from it
-#' post <- posterior(fit)
+#' post <- bpm_posterior(fit)
 #' predict(post, data.frame(x = 0.5))
 #'
 #' @export
@@ -142,7 +142,7 @@ bpm_fit <- function(formula, data, family,
       # implied per-coefficient precision on the original scale); NULL otherwise
       prior_fitted = fit_result$prior_fitted,
       # The likelihood's own score and curvature at the fitted coefficients,
-      # taken now while the data are at hand, so likelihood() needs neither the
+      # taken now while the data are at hand, so bpm_likelihood() needs neither the
       # data nor a second (unpenalised) fit. Aggregate p x p quantities only.
       likelihood = .lik_summary_logit(X, y, fit_result$coefficients)
     ),

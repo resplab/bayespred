@@ -24,7 +24,7 @@ A full-covariance Gaussian prior on all coefficients, intercept included:
 elsewhere -- typically the posterior predictive distribution for a new
 population, issued by a coordinating hub -- so that a site fits its own data
 once, with that evidence as its prior. The fit is the posterior mode with a
-Laplace covariance, by penalised IRLS (no sampling), and \code{\link[=likelihood]{likelihood()}}
+Laplace covariance, by penalised IRLS (no sampling), and \code{\link[=bpm_likelihood]{bpm_likelihood()}}
 returns the data's contribution with the prior removed.
 }
 \details{
@@ -40,5 +40,5 @@ d$y <- rbinom(300, 1, plogis(-1 + 0.5 * d$x))
 pr  <- mvnormal(c("(Intercept)" = -1, x = 0.4),
                 matrix(c(0.25, 0, 0, 0.04), 2))
 fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = pr)
-likelihood(fit)   # the data's contribution, prior removed
+bpm_likelihood(fit)   # the data's contribution, prior removed
 }

@@ -35,7 +35,7 @@ updated for 0.2.0.
   - Model options move from `bpm_fit()`'s `...` into the constructor. Today
     `ties` (default "breslow", unlike `coxph()`'s "efron") passes silently
     through `...` to `coxph()`. `...` can then reject stray arguments, as
-    `posterior()` and `likelihood()` do.
+    `bpm_posterior()` and `bpm_likelihood()` do.
   - Roles: `family` says which model, `prior` how much shrinkage, and `time`
     (and `cause`) where to package it.
   - Do this together with the Cox priors, not before CRAN.
@@ -72,7 +72,7 @@ censoring, as in survival. `family = "cox"` already rejects such an outcome.
 
 - [ ] **Fine–Gray first.** `bpm_fit(Surv(time, event) ~ ..., family =
   fine_gray())` fits one Fine–Gray model per cause; `fine_gray(cause = )`
-  fits just one. `posterior(fit, time = 5, cause = "relapse")` returns an
+  fits just one. `bpm_posterior(fit, time = 5, cause = "relapse")` returns an
   ordinary `bpm`, (log H0k(t), b_k) with a cloglog link, so `predict()`,
   `bpm_check()`, `bpm_project()` and deployment are unchanged. Work needed:
   - `survival::finegray()` returns weighted (start, stop] data;
@@ -84,14 +84,14 @@ censoring, as in survival. `family = "cox"` already rejects such an outcome.
   - Document that separately fitted Fine–Gray CIFs can sum to more than 1.
 - [ ] **Cause-specific hazards later, same call pattern.**
   `family = cause_specific(aft("weibull"))` or `cause_specific(cox_ph())`.
-  - `posterior(fit, time = )` returns a sibling class `bpm_cr` holding all
+  - `bpm_posterior(fit, time = )` returns a sibling class `bpm_cr` holding all
     causes. `predict(post, newdata, cause = )` gives the PM of CIF_k(t | x) by
     a K-dimensional integral (Gauss–Hermite grid for K <= 3, Monte Carlo
     beyond); without `cause`, one column per cause plus event-free.
   - Prefer parametric models per cause: Cox baselines over [0, t] would leak
     event times.
   - Per-cause priors (`prior = list(relapse = ..., death = ...)`) later.
-- [ ] Design `posterior(fit, time = , cause = )` with Fine–Gray, so
+- [ ] Design `bpm_posterior(fit, time = , cause = )` with Fine–Gray, so
   cause-specific hazards slot in without changing how anyone calls it.
 - [ ] Validation needs observed CIFs from the Aalen–Johansen estimator, not
   Kaplan–Meier; extend `bpm_check()`.
@@ -99,7 +99,7 @@ censoring, as in survival. `family = "cox"` already rejects such an outcome.
 ## Missing predictors: multiple imputation at fit time
 
 - [ ] **`bpm_fit()` on multiply imputed data.** Resolve the imputation at fit
-  time into one ordinary `bpm`, so `predict()`, `posterior()`,
+  time into one ordinary `bpm`, so `predict()`, `bpm_posterior()`,
   `bpm_project()`, `bpm_check()` and deployment are unchanged. Agreed design
   (2026-12-17):
   - `data` accepts a `mids` object (`mice` in `Suggests` only; convert with
@@ -115,7 +115,7 @@ censoring, as in survival. `family = "cox"` already rejects such an outcome.
   - Store m, the pooling rule, B and W_bar (fraction of missing information),
     optionally the per-imputation fits; `print()` shows m and the FMI.
   - `bpm_project()`: the stacked imputed data with weights 1/m.
-    `likelihood()`: pooled the same way. `bayes_ridge()`: each imputation
+    `bpm_likelihood()`: pooled the same way. `bayes_ridge()`: each imputation
     picks its own REML penalty; that variation goes into B.
   - Docs: include the outcome in the imputation model; impute raw variables
     and let `bpm_fit()` build spline and interaction columns; recommend m >= 20
@@ -192,7 +192,7 @@ and cross-validation is a short loop over `bpm_fit()`. If ever done, only in
   `generics` package.
 - A parsnip engine, e.g. `logistic_reg() |> set_engine("bayespred")`, with
   `prior`, `m` and `method` as engine arguments; survival through
-  `censored`, where `eval_time` corresponds to `posterior(fit, time = )`.
+  `censored`, where `eval_time` corresponds to `bpm_posterior(fit, time = )`.
 
 ## Housekeeping
 

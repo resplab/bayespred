@@ -73,14 +73,14 @@
 #' Predict from a bpm posterior object
 #'
 #' Computes predictions from a `bpm` object (the deployable posterior obtained
-#' via [posterior()]). Requires `newdata`; no training data is stored on a
+#' via [bpm_posterior()]). Requires `newdata`; no training data is stored on a
 #' `bpm` object. For in-sample predictions, call [predict.bpm_fit()] on the
 #' original `bpm_fit` instead.
 #'
 #' The interface is intentionally compatible with [stats::predict.glm()].
 #' See [predict.bpm_fit()] for full parameter documentation.
 #'
-#' @param object A `bpm` object (obtained via [posterior()]).
+#' @param object A `bpm` object (obtained via [bpm_posterior()]).
 #' @param newdata A data frame of new observations. Always required.
 #' @param type Character: `"response"` (default) or `"link"`.
 #' @param method Character: `"pm"` (default), `"pe"`, or `"pm_mackay"`.
@@ -96,12 +96,12 @@
 #'
 #' @return See [predict.bpm_fit()] for return-value details.
 #'
-#' @seealso [posterior()], [predict.bpm_fit()]
+#' @seealso [bpm_posterior()], [predict.bpm_fit()]
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
 #' predict(m, newdata = d[1:5, ], method = "pm")         # posterior mean
 #' predict(m, newdata = d[1:5, ], method = "pm_mackay")  # MacKay approximation
 #' predict(m, newdata = d[1:5, ], method = "pe")         # plug-in
@@ -132,7 +132,7 @@ predict.bpm <- function(object, newdata,
   if (is_lp && type == "response")
     stop("This Cox object carries no baseline hazard, so absolute risk is not ",
          "defined. Use type = \"link\" for the linear predictor, or supply a ",
-         "horizon: posterior(fit, time = ...).", call. = FALSE)
+         "horizon: bpm_posterior(fit, time = ...).", call. = FALSE)
 
   if (type == "terms")
     stop("`type = 'terms'` is not implemented for bpm objects.", call. = FALSE)
@@ -175,7 +175,7 @@ predict.bpm <- function(object, newdata,
 #' When `newdata` is omitted, predictions are computed on the training data
 #' using the stored model frame (requires `model = TRUE` at fit time). To
 #' predict on new data from a portable, self-contained object, extract the
-#' posterior with [posterior()] and call [predict.bpm()] directly.
+#' posterior with [bpm_posterior()] and call [predict.bpm()] directly.
 #'
 #' @param object A `bpm_fit` object.
 #' @param newdata A data frame of new observations. If omitted, predictions are
@@ -263,7 +263,7 @@ predict.bpm_fit <- function(object, newdata,
 
   if (.is_cox(object) || .is_survreg(object))
     stop("A survival fit has no predictions until a horizon is chosen. ",
-         "Use predict(posterior(object, time = ...), newdata).", call. = FALSE)
+         "Use predict(bpm_posterior(object, time = ...), newdata).", call. = FALSE)
 
   type   <- match.arg(type)
   method <- match.arg(method)

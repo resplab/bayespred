@@ -27,7 +27,7 @@
 
 # Pull (coefficients, vcov) out of the prior argument.
 .check_prior <- function(x) {
-  if (inherits(x, "bpm_fit")) x <- posterior(x)
+  if (inherits(x, "bpm_fit")) x <- bpm_posterior(x)
   if (!is.list(x) || is.null(x$coefficients) || is.null(x$vcov))
     stop("`prior` must be a bpm object, a bpm_fit, or a list with ",
          "`coefficients` and `vcov`.", call. = FALSE)
@@ -40,10 +40,10 @@
     stop("`local` must carry the new sample's likelihood, not its posterior. ",
          "A bpm object already contains the prior's information, so comparing ",
          "it with `prior` double-counts and the test loses its validity. ",
-         "Pass the bpm_fit itself, or `likelihood(fit)`.", call. = FALSE)
-  if (inherits(x, "bpm_fit")) x <- likelihood(x)
+         "Pass the bpm_fit itself, or `bpm_likelihood(fit)`.", call. = FALSE)
+  if (inherits(x, "bpm_fit")) x <- bpm_likelihood(x)
   if (!is.list(x) || is.null(x$coefficients) || is.null(x$vcov))
-    stop("`local` must be a bpm_fit, the result of `likelihood()`, or a list ",
+    stop("`local` must be a bpm_fit, the result of `bpm_likelihood()`, or a list ",
          "with `coefficients` and `vcov`.", call. = FALSE)
   list(coefficients = x$coefficients, vcov = as.matrix(x$vcov))
 }
@@ -96,10 +96,10 @@
 #' compatibility rather than evidence of it.
 #'
 #' @param prior The transferred model, as a `bpm` object (see [bpm()] and
-#'   [posterior()]), a `bpm_fit`, or any list carrying `coefficients` and
+#'   [bpm_posterior()]), a `bpm_fit`, or any list carrying `coefficients` and
 #'   `vcov`.
 #' @param local The new sample's likelihood contribution: a `bpm_fit` (from
-#'   which [likelihood()] is taken), the result of [likelihood()], or a list
+#'   which [bpm_likelihood()] is taken), the result of [bpm_likelihood()], or a list
 #'   carrying `coefficients` and `vcov`. A `bpm` object is rejected — see
 #'   Details.
 #' @param Psi Between-population covariance \eqn{\Psi}. `NULL` (default) for
@@ -118,7 +118,7 @@
 #' hierarchical models: a simulation-based approach. *Bayesian Analysis*
 #' 2(2), 409-444. \doi{10.1214/07-BA218}
 #'
-#' @seealso [bpm()], [posterior()], [likelihood()]
+#' @seealso [bpm()], [bpm_posterior()], [bpm_likelihood()]
 #'
 #' @examples
 #' set.seed(1)

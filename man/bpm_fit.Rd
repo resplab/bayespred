@@ -50,7 +50,7 @@ to package any horizon, so for them \code{time} is only validated.}
 \value{
 An object of class \code{"bpm_fit"} with components:
 \describe{
-\item{\code{posterior}}{A \code{bpm} object (see \code{\link[=posterior]{posterior()}}) containing the
+\item{\code{posterior}}{A \code{bpm} object (see \code{\link[=bpm_posterior]{bpm_posterior()}}) containing the
 deployable posterior: \code{coefficients} (MAP estimate), \code{vcov}
 (Laplace-approximated posterior covariance), \code{family}, \code{terms},
 \code{contrasts}, and \code{xlevels}. This is everything needed for prediction
@@ -67,7 +67,7 @@ original-scale coefficient (0 for the unpenalised intercept). \code{NULL} for
 other priors.}
 \item{\code{likelihood}}{The log-likelihood's score and curvature at the
 fitted coefficients (aggregate quantities only), from which
-\code{\link[=likelihood]{likelihood()}} builds the data's likelihood contribution without the
+\code{\link[=bpm_likelihood]{bpm_likelihood()}} builds the data's likelihood contribution without the
 data or a refit.}
 }
 }
@@ -78,7 +78,7 @@ object. All priors are currently implemented for logistic regression
 (\code{family = "binomial"}); the survival families are experimental and accept
 only the flat prior, and further families are planned. The deployable \code{bpm}
 posterior (coefficients, covariance, link) is stored as \verb{$posterior} and can
-be extracted with \code{\link[=posterior]{posterior()}}. Both \code{bpm_fit} and \code{bpm} objects accept
+be extracted with \code{\link[=bpm_posterior]{bpm_posterior()}}. Both \code{bpm_fit} and \code{bpm} objects accept
 \code{\link[=predict]{predict()}}; the latter always requires \code{newdata}.
 }
 \examples{
@@ -88,11 +88,11 @@ fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = log_f(m = 2))
 predict(fit, data.frame(x = 0.5))
 
 # Extract the deployable posterior and predict from it
-post <- posterior(fit)
+post <- bpm_posterior(fit)
 predict(post, data.frame(x = 0.5))
 
 }
 \seealso{
-\code{\link[=predict.bpm_fit]{predict.bpm_fit()}}, \code{\link[=predict.bpm]{predict.bpm()}}, \code{\link[=posterior]{posterior()}},
+\code{\link[=predict.bpm_fit]{predict.bpm_fit()}}, \code{\link[=predict.bpm]{predict.bpm()}}, \code{\link[=bpm_posterior]{bpm_posterior()}},
 \code{\link[=flat]{flat()}}, \code{\link[=jeffreys]{jeffreys()}}, \code{\link[=log_f]{log_f()}}, \code{\link[=bayes_ridge]{bayes_ridge()}}, \code{\link[=mvnormal]{mvnormal()}}
 }

@@ -13,9 +13,9 @@ test_that("bpm_fit()$posterior is a bpm object with expected fields", {
   expect_true(all(expected_post %in% names(post)))
 })
 
-test_that("posterior() returns the bpm object from bpm_fit", {
+test_that("bpm_posterior() returns the bpm object from bpm_fit", {
   fit  <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = flat())
-  post <- posterior(fit)
+  post <- bpm_posterior(fit)
   expect_s3_class(post, "bpm")
   expect_identical(post, fit$posterior)
 })
@@ -91,19 +91,19 @@ test_that("fit_method tag is set correctly for each prior", {
 
 test_that("coef() and vcov() on bpm object match those on bpm_fit object", {
   fit  <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = flat())
-  post <- posterior(fit)
+  post <- bpm_posterior(fit)
   expect_equal(coef(post),  coef(fit))
   expect_equal(vcov(post),  vcov(fit))
 })
 
 test_that("predict.bpm() gives same result as predict.bpm_fit() for new data", {
   fit  <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = flat())
-  post <- posterior(fit)
+  post <- bpm_posterior(fit)
   expect_equal(predict(post, new1), predict(fit, new1))
 })
 
 test_that("predict.bpm() errors when newdata is missing", {
-  post <- posterior(bpm_fit(y ~ x1, data = toy, family = "binomial", prior = flat()))
+  post <- bpm_posterior(bpm_fit(y ~ x1, data = toy, family = "binomial", prior = flat()))
   expect_error(predict(post), "newdata")
 })
 
@@ -121,7 +121,7 @@ test_that("a two-level factor or logical response gives the same fit as 0/1", {
   }
   expect_output(print(ff), "events")
   expect_no_error(summary(ff))
-  expect_equal(likelihood(ff)$coefficients, likelihood(f01)$coefficients)
+  expect_equal(bpm_likelihood(ff)$coefficients, bpm_likelihood(f01)$coefficients)
 })
 
 test_that("a factor response with more than two levels is an error", {

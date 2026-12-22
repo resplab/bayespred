@@ -105,7 +105,7 @@ bridge <- function() {
 #' elsewhere -- typically the posterior predictive distribution for a new
 #' population, issued by a coordinating hub -- so that a site fits its own data
 #' once, with that evidence as its prior. The fit is the posterior mode with a
-#' Laplace covariance, by penalised IRLS (no sampling), and [likelihood()]
+#' Laplace covariance, by penalised IRLS (no sampling), and [bpm_likelihood()]
 #' returns the data's contribution with the prior removed.
 #'
 #' Coefficients are matched to the design-matrix columns by name, so `mean`
@@ -127,7 +127,7 @@ bridge <- function() {
 #' pr  <- mvnormal(c("(Intercept)" = -1, x = 0.4),
 #'                 matrix(c(0.25, 0, 0, 0.04), 2))
 #' fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = pr)
-#' likelihood(fit)   # the data's contribution, prior removed
+#' bpm_likelihood(fit)   # the data's contribution, prior removed
 #' @export
 mvnormal <- function(mean, cov = NULL) {
   if (inherits(mean, "bpm")) {
@@ -201,9 +201,28 @@ mvnormal <- function(mean, cov = NULL) {
          "\"flat\", \"jeffreys\", \"log_f\", \"bayes_ridge\".", call. = FALSE)
   }
 
+  masked <- .masked_priors()
   stop("`prior` must be created by flat(), jeffreys(), log_f(), bayes_ridge(), or ",
        "mvnormal(), or be one of the strings \"flat\", \"jeffreys\", ",
-       "\"log_f\", \"bayes_ridge\".", call. = FALSE)
+       "\"log_f\", \"bayes_ridge\".",
+       if (length(masked)) paste0(
+         "\nNote: ", paste0(names(masked), "() is currently masked by ", masked,
+                            collapse = "; "),
+         ". Use bayespred::", names(masked)[1L], "() instead."),
+       call. = FALSE)
+}
+
+# Prior constructors that a user's call would find somewhere other than here.
+.masked_priors <- function() {
+  nms <- c("flat", "jeffreys", "log_f", "bayes_ridge", "mvnormal")
+  ours <- asNamespace("bayespred")
+  out <- vapply(nms, function(n) {
+    f <- get0(n, envir = globalenv(), mode = "function")
+    if (is.null(f) || identical(f, ours[[n]])) NA_character_
+    else Find(function(s) exists(n, where = s, mode = "function", inherits = FALSE),
+              search())
+  }, character(1))
+  out[!is.na(out)]
 }
 
 #' @export

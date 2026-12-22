@@ -68,7 +68,7 @@ fits  <- lapply(DISTS, function(f) bpm_fit(FM, data = dev, family = f,
 names(fits) <- DISTS
 sapply(fits, `[[`, "fit_method")
 
-packed <- lapply(fits, posterior, time = TIME)
+packed <- lapply(fits, bpm_posterior, time = TIME)
 sapply(packed, function(m) m$family$link)
 ```
 
@@ -88,8 +88,8 @@ For the exponential model `sigma` is fixed at 1, so the packaging Jacobian
 collapses to `-I` and the covariance passes through untouched. Two consequences:
 
 ```{r exponential}
-e1  <- posterior(fits$exponential, time = 365)
-e10 <- posterior(fits$exponential, time = 3650)
+e1  <- bpm_posterior(fits$exponential, time = 365)
+e10 <- bpm_posterior(fits$exponential, time = 3650)
 
 all.equal(e1$vcov, e10$vcov)                       # covariance is horizon-free
 round(coef(e10)[1] - coef(e1)[1], 6); round(log(10), 6)  # intercept shifts by log(t2/t1)
@@ -102,8 +102,8 @@ horizon-invariant**:
 ```{r invariance}
 loc_e <- bpm_fit(FM, data = new, family = "exponential", prior = flat())
 sapply(c(365, 1826, 3650), function(t)
-  bpm_check(posterior(fits$exponential, time = t),
-           likelihood(loc_e, time = t))$statistic)
+  bpm_check(bpm_posterior(fits$exponential, time = t),
+           bpm_likelihood(loc_e, time = t))$statistic)
 ```
 
 A p-value-versus-horizon profile only becomes informative once the model has a
@@ -113,7 +113,7 @@ shape parameter.
 
 ```{r check}
 loc_w <- bpm_fit(FM, data = new, family = "weibull", prior = flat())
-bpm_check(posterior(fits$weibull, time = TIME), likelihood(loc_w, time = TIME))
+bpm_check(bpm_posterior(fits$weibull, time = TIME), bpm_likelihood(loc_w, time = TIME))
 ```
 
 As with any model class, the local side must be a likelihood rather than a
@@ -121,13 +121,13 @@ posterior, and the two cohorts must share the same design map.
 
 ## Coefficients only
 
-`posterior()` with no `time` gives the horizon-free part, `-gamma/sigma`, which
+`bpm_posterior()` with no `time` gives the horizon-free part, `-gamma/sigma`, which
 does not depend on the horizon:
 
 ```{r lp}
-round(coef(posterior(fits$weibull)), 4)
-all.equal(coef(posterior(fits$weibull)),
-          coef(posterior(fits$weibull, time = TIME))[-1])
+round(coef(bpm_posterior(fits$weibull)), 4)
+all.equal(coef(bpm_posterior(fits$weibull)),
+          coef(bpm_posterior(fits$weibull, time = TIME))[-1])
 ```
 
 ## Absorbing a model the package does not fit
@@ -139,7 +139,7 @@ brought in through `bpm()` directly, given its coefficients and covariance on
 the packaged scale:
 
 ```{r absorb}
-m <- posterior(fits$weibull, time = TIME)
+m <- bpm_posterior(fits$weibull, time = TIME)
 brought_in <- bpm(coef(m), m$vcov,
                   formula = ~ age + meno + size + grade3 + nodes + hormon,
                   family = binomial("cloglog"),

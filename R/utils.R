@@ -47,7 +47,7 @@ NULL
 }
 
 # Reject anything reaching a `...` documented as unused. Without this, a typo or
-# a stale argument name is absorbed silently: posterior(fit, tau = 365) would
+# a stale argument name is absorbed silently: bpm_posterior(fit, tau = 365) would
 # return the coefficients-only object exactly as if no horizon had been given,
 # and the compatibility test downstream would run happily with one fewer df.
 .no_dots <- function(..., .fn) {

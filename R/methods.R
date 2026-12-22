@@ -12,7 +12,7 @@
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
 #' print(m)
 #' @export
 print.bpm <- function(x, ...) {
@@ -33,12 +33,12 @@ print.bpm <- function(x, ...) {
 #' @examples
 #' library(survival)
 #' fit <- bpm_fit(Surv(time, status) ~ age + sex, data = lung, family = "cox", prior = flat())
-#' print(posterior(fit))   # no time horizon: coefficients only
+#' print(bpm_posterior(fit))   # no time horizon: coefficients only
 #' @export
 print.bpm_lp <- function(x, ...) {
   cat("Bayesian Prediction Model posterior (bpm), coefficients only\n")
   cat("No baseline hazard: predictions are limited to the linear predictor.\n")
-  cat("Supply a horizon -- posterior(fit, time = ...) -- for absolute risk.\n\n")
+  cat("Supply a horizon -- bpm_posterior(fit, time = ...) -- for absolute risk.\n\n")
   cat("Coefficients:\n")
   print(round(x$coefficients, 4))
   cat("\nCovariance matrix:\n")
@@ -59,7 +59,7 @@ print.bpm_lp <- function(x, ...) {
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
 #' summary(m)
 #' @export
 summary.bpm <- function(object, ...) {
@@ -94,7 +94,7 @@ print.summary.bpm <- function(x, ...) {
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
 #' coef(m)
 #' @export
 coef.bpm <- function(object, ...) object$coefficients
@@ -107,7 +107,7 @@ coef.bpm <- function(object, ...) object$coefficients
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
 #' vcov(m)
 #' @export
 vcov.bpm <- function(object, ...) object$vcov
@@ -116,7 +116,7 @@ vcov.bpm <- function(object, ...) object$vcov
 
 # Horizon-free parameters of a bpm_fit: the bpm posterior for a GLM fit, or the
 # partial-likelihood estimates for a Cox fit (which has no intercept and no
-# link until posterior(fit, time) supplies one).
+# link until bpm_posterior(fit, time) supplies one).
 .bpm_fit_pars <- function(object) {
   if (.is_cox(object))
     return(list(coefficients = object$cox$coefficients,
@@ -163,7 +163,7 @@ print.bpm_fit <- function(x, ...) {
   cat("\nCoefficients:\n")
   print(round(.bpm_fit_pars(x)$coefficients, 4))
   if (.is_cox(x) || .is_survreg(x))
-    cat("\nNo intercept: this is a survival fit. Use posterior(fit, time = ...)",
+    cat("\nNo intercept: this is a survival fit. Use bpm_posterior(fit, time = ...)",
         "to package\nit at a prediction horizon.\n")
   if (.is_cox(x) && is.null(x$cox$X))
     cat("No individual-level data stored; horizons available: time =",
@@ -231,7 +231,7 @@ print.summary.bpm_fit <- function(x, ...) {
 #' Extract coefficients from a bpm_fit object
 #'
 #' For a Cox fit these are the partial-likelihood coefficients, with no
-#' intercept; use `coef(posterior(object, time))` for the packaged vector.
+#' intercept; use `coef(bpm_posterior(object, time))` for the packaged vector.
 #'
 #' @param object A `bpm_fit` object.
 #' @param ... Ignored.
@@ -248,7 +248,7 @@ coef.bpm_fit <- function(object, ...) .bpm_fit_pars(object)$coefficients
 #' Extract the posterior covariance matrix from a bpm_fit object
 #'
 #' For a Cox fit this is the partial-likelihood covariance; use
-#' `vcov(posterior(object, time))` for the packaged matrix, which additionally
+#' `vcov(bpm_posterior(object, time))` for the packaged matrix, which additionally
 #' carries the baseline-hazard row and column.
 #'
 #' @param object A `bpm_fit` object.

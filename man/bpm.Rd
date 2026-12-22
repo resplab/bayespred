@@ -38,7 +38,7 @@ model. Needed only if \code{formula} contains factors.}
 }
 \value{
 A \code{bpm} object with the same structure as that returned by
-\code{\link[=posterior]{posterior()}}.
+\code{\link[=bpm_posterior]{bpm_posterior()}}.
 }
 \description{
 Builds a deployable \code{bpm} object directly from a coefficient vector and
@@ -46,7 +46,7 @@ covariance matrix, without access to the development data. This is the entry
 point for working with a model someone else fitted and reported: given
 \eqn{\hat\beta} and \eqn{\hat\Sigma} from a publication, the resulting object
 can be used with \code{\link[=predict.bpm]{predict.bpm()}} and \code{\link[=bpm_check]{bpm_check()}} exactly as if it had come
-from \code{\link[=posterior]{posterior()}}.
+from \code{\link[=bpm_posterior]{bpm_posterior()}}.
 }
 \details{
 \code{formula} is needed only to build the design matrix at prediction time. If it
@@ -66,5 +66,5 @@ predict(m, data.frame(x1 = 0.5, x2 = -1))
 
 }
 \seealso{
-\code{\link[=posterior]{posterior()}}, \code{\link[=predict.bpm]{predict.bpm()}}, \code{\link[=bpm_check]{bpm_check()}}
+\code{\link[=bpm_posterior]{bpm_posterior()}}, \code{\link[=predict.bpm]{predict.bpm()}}, \code{\link[=bpm_check]{bpm_check()}}
 }

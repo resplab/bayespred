@@ -6,6 +6,8 @@
     now `bpm_fit()`, `bpmcheck()` is `bpm_check()`, and `bpmproject()` is
     `bpm_project()`. Their classes follow (`bpm_fit`, `bpm_check`,
     `bpm_proj_pm`). There are no aliases for the old names.
+  * `posterior()` is now `bpm_posterior()`, and `likelihood()` is
+    `bpm_likelihood()`; other packages export the short names.
   * `bridge()` is renamed `bayes_ridge()` (not `ridge()`, which survival
     exports). `bridge()` still works for now but is deprecated.
   * `bpm_fit()` now requires `family`; priors can also be given as strings.
@@ -28,7 +30,7 @@
   population). Fitted by penalised IRLS (posterior mode, Laplace covariance; no
   sampling); finite under separation. Logistic models only for now.
 
-* `likelihood()` no longer refits an unpenalised model by default. For a
+* `bpm_likelihood()` no longer refits an unpenalised model by default. For a
   non-flat prior it now returns the second-order expansion of the
   log-likelihood at the fitted coefficients, built from the score and
   curvature that `bpm_fit()` stores at fit time (new `likelihood` component).
@@ -37,7 +39,7 @@
   MLE does not. The list also carries the information form (`at`, `score`,
   `precision`); when the information matrix is singular, `coefficients` and
   `vcov` are `NULL` with a warning.
-* `likelihood(refit = TRUE)` restores the previous behaviour: an unpenalised
+* `bpm_likelihood(refit = TRUE)` restores the previous behaviour: an unpenalised
   refit returning the MLE and inverse observed information.
 
 # bayespred 0.1.0

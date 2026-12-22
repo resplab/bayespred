@@ -1,5 +1,5 @@
 # mvnormal(): full-covariance Gaussian prior on all coefficients (e.g. a hub's
-# posterior predictive), fitted by penalised IRLS; likelihood() removes it.
+# posterior predictive), fitted by penalised IRLS; bpm_likelihood() removes it.
 
 mk_prior <- function(nm, mean = rep(0, length(nm)), sd = rep(1, length(nm)), rho = 0.3) {
   R <- matrix(rho, length(nm), length(nm)); diag(R) <- 1
@@ -55,10 +55,10 @@ test_that("the prior is matched by name, in any order; mismatches are errors", {
   expect_no_error(bpm_fit(y ~ x1 + grp, data = toy, family = "binomial", prior = prg))
 })
 
-test_that("likelihood() removes the prior exactly", {
+test_that("bpm_likelihood() removes the prior exactly", {
   pr <- mk_prior(nm3, mean = c(-0.5, 0.3, -0.2), sd = c(0.5, 0.3, 0.3))
   f  <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = pr)
-  lk <- likelihood(f)
+  lk <- bpm_likelihood(f)
   P0 <- pr$precision[nm3, nm3]
   # curvature: posterior precision = likelihood precision + prior precision
   expect_equal(unname(lk$precision + P0), unname(solve(vcov(f))), tolerance = 1e-8)
@@ -90,18 +90,18 @@ test_that("separation: the fit and its likelihood summary are finite", {
   pr <- mk_prior(nm3, mean = c(-1, 0.4, 0), sd = c(0.5, 0.3, 0.5))
   f  <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = pr)
   expect_true(all(is.finite(coef(f))))
-  lk <- likelihood(f)
+  lk <- bpm_likelihood(f)
   expect_true(all(is.finite(lk$coefficients)))
   expect_gt(min(eigen(lk$precision, only.values = TRUE)$values), 0)
 })
 
 test_that("a bpm can serve as the prior (e.g. the hub's predictive model)", {
   base <- bpm_fit(y ~ x1 + x2, data = toy[1:150, ], family = "binomial", prior = bayes_ridge())
-  pr   <- mvnormal(posterior(base))
+  pr   <- mvnormal(bpm_posterior(base))
   expect_equal(pr$mean, coef(base))
   f <- bpm_fit(y ~ x1 + x2, data = toy[151:300, ], family = "binomial", prior = pr)
   expect_true(all(is.finite(coef(f))))
-  expect_error(mvnormal(posterior(base), diag(3)), "not both")
+  expect_error(mvnormal(bpm_posterior(base), diag(3)), "not both")
 })
 
 test_that("survival fits still refuse it", {

@@ -97,7 +97,7 @@ bpm_project <- function(object, type = c("pm", "full"),
 
   if (isTRUE(.is_cox(object)) || isTRUE(.is_survreg(object)))
     stop("Projection of a survival fit is not implemented. Package it at a ",
-         "horizon first with posterior(object, time = ...); note that the ",
+         "horizon first with bpm_posterior(object, time = ...); note that the ",
          "projection machinery below is logit-specific.", call. = FALSE)
 
   post        <- object$posterior

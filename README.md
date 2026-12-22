@@ -113,12 +113,12 @@ requires only base R at deployment time.
 
 ## Full posterior
 
-`posterior()` returns a `bpm` object that contains the MAP estimate,
+`bpm_posterior()` returns a `bpm` object that contains the MAP estimate,
 Laplace-approximated covariance, and link function. A `bpm` object is
 self-contained and can be used with `predict()` directly.
 
 ``` r
-post <- posterior(fit)     # bpm object: MAP + posterior covariance + link
+post <- bpm_posterior(fit)     # bpm object: MAP + posterior covariance + link
 
 # predict() works directly on the bpm object for a new patient
 predict(post, new_pt)

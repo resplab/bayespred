@@ -16,7 +16,7 @@ A named numeric vector of coefficients.
 }
 \description{
 For a Cox fit these are the partial-likelihood coefficients, with no
-intercept; use \code{coef(posterior(object, time))} for the packaged vector.
+intercept; use \code{coef(bpm_posterior(object, time))} for the packaged vector.
 }
 \examples{
 set.seed(1)

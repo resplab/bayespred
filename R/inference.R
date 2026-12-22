@@ -1,13 +1,13 @@
-# Generics and methods for likelihood() and posterior().
+# Generics and methods for bpm_likelihood() and bpm_posterior().
 #
-# likelihood() returns the data's likelihood contribution, independent of the
+# bpm_likelihood() returns the data's likelihood contribution, independent of the
 # prior -- the quantity to share in multi-centre / federated settings. By
 # default it is the second-order expansion of the log-likelihood at the fitted
 # coefficients, built from the score and curvature stored by bpm_fit(): no data
 # and no second fit are needed, and it exists even when the MLE does not
 # (separation). `refit = TRUE` restores the old route, an unpenalised refit.
 #
-# posterior() returns the bpm object stored on the fit, which contains the MAP
+# bpm_posterior() returns the bpm object stored on the fit, which contains the MAP
 # estimate, Laplace-approximated covariance, and family.
 
 # ----- generics ---------------------------------------------------------------
@@ -66,16 +66,16 @@
 #'   \eqn{\Lambda}). When \eqn{\Lambda} is singular -- a predictor that does not
 #'   vary in the sample -- `coefficients` and `vcov` are `NULL` with a warning,
 #'   and the summary is still available in this information form.
-#' @seealso [posterior()]
+#' @seealso [bpm_posterior()]
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
 #' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
-#' lik <- likelihood(fit)   # Gaussian summary of the likelihood alone
+#' lik <- bpm_likelihood(fit)   # Gaussian summary of the likelihood alone
 #' lik$coefficients
 #' @export
-likelihood <- function(object, ...) UseMethod("likelihood")
+bpm_likelihood <- function(object, ...) UseMethod("bpm_likelihood")
 
 #' Extract the posterior from a model
 #'
@@ -102,32 +102,32 @@ likelihood <- function(object, ...) UseMethod("likelihood")
 #' @return A `bpm` object with elements `coefficients` (MAP), `vcov`
 #'   (posterior covariance), `family`, `terms`, `contrasts`, and `xlevels`;
 #'   for Cox fits also `time` and `H0`.
-#' @seealso [likelihood()], [predict.bpm()]
+#' @seealso [bpm_likelihood()], [predict.bpm()]
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
 #' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
-#' m <- posterior(fit)   # coefficients and covariance only
+#' m <- bpm_posterior(fit)   # coefficients and covariance only
 #' m
 #' predict(m, newdata = d[1:5, ], method = "pm")
 #' @export
-posterior <- function(object, ...) UseMethod("posterior")
+bpm_posterior <- function(object, ...) UseMethod("bpm_posterior")
 
 # ----- bpm_fit methods ---------------------------------------------------------
 
-#' @rdname likelihood
+#' @rdname bpm_likelihood
 #' @export
-likelihood.bpm_fit <- function(object, data = NULL, time = NULL, refit = FALSE,
+bpm_likelihood.bpm_fit <- function(object, data = NULL, time = NULL, refit = FALSE,
                               ...) {
-  .no_dots(..., .fn = "likelihood")
+  .no_dots(..., .fn = "bpm_likelihood")
   if (!is.logical(refit) || length(refit) != 1L || is.na(refit))
     stop("`refit` must be TRUE or FALSE.", call. = FALSE)
   # Cox: only flat() is supported, so the partial likelihood and the posterior
   # coincide. Return the plain list this generic promises, not the bpm --
-  # posterior() is the entry point when a deployable object is wanted.
+  # bpm_posterior() is the entry point when a deployable object is wanted.
   if (.is_cox(object) || .is_survreg(object)) {
-    m <- posterior(object, time = time)
+    m <- bpm_posterior(object, time = time)
     if (is.null(time))
       return(list(coefficients = m$coefficients, vcov = m$vcov,
                   family = NULL, scale = "coefficients"))
@@ -194,7 +194,7 @@ likelihood.bpm_fit <- function(object, data = NULL, time = NULL, refit = FALSE,
 # Score and curvature of the binomial-logit log-likelihood at `b` (the fitted
 # coefficients). Aggregate p-vector / p x p quantities only; the data are not
 # kept. Returns NULL when `b` has non-finite entries (an aliased column), in
-# which case likelihood() falls back to the data, and fails there if absent.
+# which case bpm_likelihood() falls back to the data, and fails there if absent.
 .lik_summary_logit <- function(X, y, b) {
   b <- as.vector(b)
   if (any(!is.finite(b))) return(NULL)
@@ -228,7 +228,7 @@ likelihood.bpm_fit <- function(object, data = NULL, time = NULL, refit = FALSE,
        at = s$at, score = s$score, precision = s$precision)
 }
 
-#' @rdname likelihood
+#' @rdname bpm_likelihood
 #' @param prior For a `bpm` object: the prior it was fitted under, as a prior
 #'   specification ([flat()], [log_f()] or [mvnormal()]). The likelihood is then
 #'   recovered from the coefficients and covariance alone -- no data -- which is
@@ -237,15 +237,15 @@ likelihood.bpm_fit <- function(object, data = NULL, time = NULL, refit = FALSE,
 #'   likelihood's score and curvature at \eqn{b} are minus the prior's,
 #'   \eqn{g = -\nabla \log p(b)} and \eqn{\Lambda = V^{-1} - [-\nabla^2 \log
 #'   p(b)]}. Exact for these priors; [bayes_ridge()] and [jeffreys()] cannot be removed
-#'   without the data (use `likelihood()` on the `bpm_fit` at the site). `V`
+#'   without the data (use `bpm_likelihood()` on the `bpm_fit` at the site). `V`
 #'   must be the model-based covariance of the fit under `prior`, not a robust
 #'   one.
 #' @export
-likelihood.bpm <- function(object, prior, ...) {
-  .no_dots(..., .fn = "likelihood")
+bpm_likelihood.bpm <- function(object, prior, ...) {
+  .no_dots(..., .fn = "bpm_likelihood")
   if (missing(prior))
     stop("Give the prior the model was fitted under, e.g. ",
-         "likelihood(m, prior = log_f(m = 2)).", call. = FALSE)
+         "bpm_likelihood(m, prior = log_f(m = 2)).", call. = FALSE)
   prior <- .as_prior(prior)
   if (!is.null(object$time))
     stop("Prior removal is not available for a survival model packaged at a ",
@@ -277,7 +277,7 @@ likelihood.bpm <- function(object, prior, ...) {
     g <- as.vector(D %*% (b - prior$mean[nm]))
   } else {
     stop("A ", class(prior)[1L], " prior cannot be removed from the fitted ",
-         "model alone; use likelihood() on the bpm_fit, where the data are.",
+         "model alone; use bpm_likelihood() on the bpm_fit, where the data are.",
          call. = FALSE)
   }
   Lam <- solve(V) - D
@@ -292,10 +292,10 @@ likelihood.bpm <- function(object, prior, ...) {
                     object$family)
 }
 
-#' @rdname posterior
+#' @rdname bpm_posterior
 #' @export
-posterior.bpm_fit <- function(object, time = NULL, ...) {
-  .no_dots(..., .fn = "posterior")
+bpm_posterior.bpm_fit <- function(object, time = NULL, ...) {
+  .no_dots(..., .fn = "bpm_posterior")
   # No horizon: the coefficient vector on its own is a legitimate summary, but
   # it carries no baseline, so it can only produce a linear predictor.
   if (.is_cox(object))

@@ -81,7 +81,7 @@ argument selects the Bayesian computation used for \code{type = "response"}.
 When \code{newdata} is omitted, predictions are computed on the training data
 using the stored model frame (requires \code{model = TRUE} at fit time). To
 predict on new data from a portable, self-contained object, extract the
-posterior with \code{\link[=posterior]{posterior()}} and call \code{\link[=predict.bpm]{predict.bpm()}} directly.
+posterior with \code{\link[=bpm_posterior]{bpm_posterior()}} and call \code{\link[=predict.bpm]{predict.bpm()}} directly.
 
 The marginal posterior of the linear predictor is approximated as
 \deqn{\eta_i \mid \text{data} \approx N(x_i^\top\hat\beta,\; x_i^\top V x_i).}

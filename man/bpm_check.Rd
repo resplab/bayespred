@@ -8,11 +8,11 @@ bpm_check(prior, local, Psi = NULL, ...)
 }
 \arguments{
 \item{prior}{The transferred model, as a \code{bpm} object (see \code{\link[=bpm]{bpm()}} and
-\code{\link[=posterior]{posterior()}}), a \code{bpm_fit}, or any list carrying \code{coefficients} and
+\code{\link[=bpm_posterior]{bpm_posterior()}}), a \code{bpm_fit}, or any list carrying \code{coefficients} and
 \code{vcov}.}
 
 \item{local}{The new sample's likelihood contribution: a \code{bpm_fit} (from
-which \code{\link[=likelihood]{likelihood()}} is taken), the result of \code{\link[=likelihood]{likelihood()}}, or a list
+which \code{\link[=bpm_likelihood]{bpm_likelihood()}} is taken), the result of \code{\link[=bpm_likelihood]{bpm_likelihood()}}, or a list
 carrying \code{coefficients} and \code{vcov}. A \code{bpm} object is rejected — see
 Details.}
 
@@ -103,5 +103,5 @@ hierarchical models: a simulation-based approach. \emph{Bayesian Analysis}
 2(2), 409-444. \doi{10.1214/07-BA218}
 }
 \seealso{
-\code{\link[=bpm]{bpm()}}, \code{\link[=posterior]{posterior()}}, \code{\link[=likelihood]{likelihood()}}
+\code{\link[=bpm]{bpm()}}, \code{\link[=bpm_posterior]{bpm_posterior()}}, \code{\link[=bpm_likelihood]{bpm_likelihood()}}
 }

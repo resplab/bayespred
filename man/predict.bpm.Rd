@@ -17,7 +17,7 @@
 )
 }
 \arguments{
-\item{object}{A \code{bpm} object (obtained via \code{\link[=posterior]{posterior()}}).}
+\item{object}{A \code{bpm} object (obtained via \code{\link[=bpm_posterior]{bpm_posterior()}}).}
 
 \item{newdata}{A data frame of new observations. Always required.}
 
@@ -44,7 +44,7 @@ See \code{\link[=predict.bpm_fit]{predict.bpm_fit()}} for return-value details.
 }
 \description{
 Computes predictions from a \code{bpm} object (the deployable posterior obtained
-via \code{\link[=posterior]{posterior()}}). Requires \code{newdata}; no training data is stored on a
+via \code{\link[=bpm_posterior]{bpm_posterior()}}). Requires \code{newdata}; no training data is stored on a
 \code{bpm} object. For in-sample predictions, call \code{\link[=predict.bpm_fit]{predict.bpm_fit()}} on the
 original \code{bpm_fit} instead.
 }
@@ -56,11 +56,11 @@ See \code{\link[=predict.bpm_fit]{predict.bpm_fit()}} for full parameter documen
 set.seed(1)
 d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-m <- posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
 predict(m, newdata = d[1:5, ], method = "pm")         # posterior mean
 predict(m, newdata = d[1:5, ], method = "pm_mackay")  # MacKay approximation
 predict(m, newdata = d[1:5, ], method = "pe")         # plug-in
 }
 \seealso{
-\code{\link[=posterior]{posterior()}}, \code{\link[=predict.bpm_fit]{predict.bpm_fit()}}
+\code{\link[=bpm_posterior]{bpm_posterior()}}, \code{\link[=predict.bpm_fit]{predict.bpm_fit()}}
 }

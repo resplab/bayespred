@@ -5,7 +5,7 @@
 #' point for working with a model someone else fitted and reported: given
 #' \eqn{\hat\beta} and \eqn{\hat\Sigma} from a publication, the resulting object
 #' can be used with [predict.bpm()] and [bpm_check()] exactly as if it had come
-#' from [posterior()].
+#' from [bpm_posterior()].
 #'
 #' `formula` is needed only to build the design matrix at prediction time. If it
 #' is omitted the object still carries everything [bpm_check()] requires, but
@@ -27,9 +27,9 @@
 #' @param tol Numeric tolerance for the symmetry and eigenvalue checks.
 #'
 #' @return A `bpm` object with the same structure as that returned by
-#'   [posterior()].
+#'   [bpm_posterior()].
 #'
-#' @seealso [posterior()], [predict.bpm()], [bpm_check()]
+#' @seealso [bpm_posterior()], [predict.bpm()], [bpm_check()]
 #'
 #' @examples
 #' # A published two-predictor model, reported as coefficients and covariance
@@ -100,7 +100,7 @@ bpm <- function(coefficients, vcov,
   }
 
   # family = NULL means no link, hence no absolute risk: a coefficients-only
-  # object, the same thing posterior() returns for a Cox fit with no horizon.
+  # object, the same thing bpm_posterior() returns for a Cox fit with no horizon.
   structure(
     list(
       coefficients = coefficients,

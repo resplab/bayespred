@@ -61,7 +61,7 @@ test_that("jeffreys-prior bpm_fit survives save/reload", {
 })
 
 test_that("bpm posterior object survives save/reload and predicts identically", {
-  post        <- posterior(bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = log_f(m = 2)))
+  post        <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = log_f(m = 2)))
   pred_before <- predict(post, new1)
   tmp <- tempfile(fileext = ".rds")
   on.exit(unlink(tmp), add = TRUE)
@@ -74,7 +74,7 @@ test_that("a bpm fitted inside a function does not capture that function's data"
   wrap <- function(dd) bpm_fit(y ~ x1 + x2, data = dd, family = "binomial",
                               prior = flat())
   f <- wrap(toy)
-  expect_identical(environment(posterior(f)$terms), globalenv())
+  expect_identical(environment(bpm_posterior(f)$terms), globalenv())
   expect_identical(environment(f$formula), globalenv())
 })
 
@@ -94,9 +94,9 @@ test_that("serialised bpm size does not grow with the development sample", {
   size <- function(n, family) {
     d <- sim(n)
     p <- if (family == "binomial")
-      posterior(bpm_fit(y ~ x1 + x2, data = d, family = family, prior = flat()))
+      bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = family, prior = flat()))
     else
-      posterior(bpm_fit(survival::Surv(time, status) ~ x1 + x2, data = d,
+      bpm_posterior(bpm_fit(survival::Surv(time, status) ~ x1 + x2, data = d,
                        family = family, prior = flat()), time = 5)
     length(serialize(p, NULL))
   }

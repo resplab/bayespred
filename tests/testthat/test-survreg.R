@@ -40,7 +40,7 @@ test_that("only flat() is available for parametric survival", {
 test_that("exponential recovers the PH parameters", {
   f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dexp,
               family = "exponential", prior = flat())
-  m <- posterior(f, time = HORIZON)
+  m <- bpm_posterior(f, time = HORIZON)
 
   expect_equal(names(coef(m)), c("(Intercept)", "x1", "x2"))
   expect_equal(m$family$link, "cloglog")
@@ -52,7 +52,7 @@ test_that("exponential recovers the PH parameters", {
 test_that("exponential: Sigma_plus does not depend on time", {
   f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dexp,
               family = "exponential", prior = flat())
-  a <- posterior(f, time = 1); b <- posterior(f, time = 25)
+  a <- bpm_posterior(f, time = 1); b <- bpm_posterior(f, time = 25)
   expect_equal(a$vcov, b$vcov)                       # J = -I, no time anywhere
   expect_equal(coef(a)[-1], coef(b)[-1])
   expect_equal(unname(coef(b)[1] - coef(a)[1]), log(25))
@@ -65,8 +65,8 @@ test_that("exponential: the compatibility test is horizon-invariant", {
   b <- bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_exp(1200),
               family = "exponential", prior = flat())
   # log time cancels in the difference and never enters the covariance
-  t1 <- bpm_check(posterior(a, time = 1),  likelihood(b, time = 1))$statistic
-  t2 <- bpm_check(posterior(a, time = 30), likelihood(b, time = 30))$statistic
+  t1 <- bpm_check(bpm_posterior(a, time = 1),  bpm_likelihood(b, time = 1))$statistic
+  t2 <- bpm_check(bpm_posterior(a, time = 30), bpm_likelihood(b, time = 30))$statistic
   expect_equal(t1, t2)
 })
 
@@ -75,7 +75,7 @@ test_that("the link follows the error distribution", {
   d <- sim_wb(800)
   lk <- c(weibull = "cloglog", lognormal = "probit", loglogistic = "logit")
   for (ds in names(lk)) {
-    m <- posterior(bpm_fit(Surv(time, status) ~ x1 + x2, data = d,
+    m <- bpm_posterior(bpm_fit(Surv(time, status) ~ x1 + x2, data = d,
                           family = ds, prior = flat()), time = HORIZON)
     expect_equal(m$family$link, unname(lk[ds]), info = ds)
     expect_equal(m$dist, ds)
@@ -90,7 +90,7 @@ test_that("predicted risk matches the survreg survival curve", {
   nd <- data.frame(x1 = c(-1, 0, 1), x2 = c(0.5, 0, -0.5))
   for (ds in c("exponential", "weibull", "lognormal", "loglogistic")) {
     sr <- survreg(Surv(time, status) ~ x1 + x2, data = d, dist = ds)
-    m  <- posterior(bpm_fit(Surv(time, status) ~ x1 + x2, data = d,
+    m  <- bpm_posterior(bpm_fit(Surv(time, status) ~ x1 + x2, data = d,
                            family = ds, prior = flat()), time = HORIZON)
     # Invert through survreg itself: the time at which the fitted distribution
     # reaches our predicted risk must be time. predict.survreg() returns one
@@ -102,14 +102,14 @@ test_that("predicted risk matches the survreg survival curve", {
   }
 })
 
-test_that("posterior() with no time gives the coefficients-only object", {
+test_that("bpm_posterior() with no time gives the coefficients-only object", {
   f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dexp,
               family = "exponential", prior = flat())
-  m <- posterior(f)
+  m <- bpm_posterior(f)
   expect_s3_class(m, "bpm_lp")
   expect_null(m$family)
   expect_equal(names(coef(m)), c("x1", "x2"))
-  expect_equal(coef(m), coef(posterior(f, time = HORIZON))[-1])
+  expect_equal(coef(m), coef(bpm_posterior(f, time = HORIZON))[-1])
   expect_error(predict(m, data.frame(x1 = 0.4, x2 = 0.1), type = "response"),
                "no baseline hazard")
   expect_equal(coef(f), coef(m))            # bpm_fit methods use the lp block
@@ -124,7 +124,7 @@ test_that("Sigma_plus for weibull agrees with the sampling distribution", {
                          family = "weibull", prior = flat()),
                   error = function(e) NULL)
     if (is.null(f)) return(NULL)
-    m <- tryCatch(posterior(f, time = HORIZON), error = function(e) NULL)
+    m <- tryCatch(bpm_posterior(f, time = HORIZON), error = function(e) NULL)
     if (is.null(m)) NULL else list(b = coef(m), V = m$vcov)
   })
   out <- Filter(Negate(is.null), out)
@@ -148,8 +148,8 @@ test_that("a survreg fit stores no individual-level data", {
               prior = flat(), model = FALSE)
   expect_null(f$model)
   expect_named(f$survreg$fit, c("coefficients", "scale", "vcov"))
-  expect_identical(environment(posterior(f, time = HORIZON)$terms), globalenv())
-  expect_no_error(posterior(f, time = 2 * HORIZON))   # any horizon, no data
+  expect_identical(environment(bpm_posterior(f, time = HORIZON)$terms), globalenv())
+  expect_no_error(bpm_posterior(f, time = 2 * HORIZON))   # any horizon, no data
 })
 
 test_that("spline terms keep their training knots at prediction time", {
@@ -161,5 +161,5 @@ test_that("spline terms keep their training knots at prediction time", {
   nd <- data.frame(x1 = c(-1, 0, 1.5), x2 = c(0, 0.2, -0.4))
   # bpm slopes are -gamma/sigma; survreg's lp is mu + gamma'x
   lp_sr <- unname(predict(sr, nd, type = "lp"))
-  expect_equal(predict(posterior(f), nd), -(lp_sr - coef(sr)[[1]]) / sr$scale)
+  expect_equal(predict(bpm_posterior(f), nd), -(lp_sr - coef(sr)[[1]]) / sr$scale)
 })
