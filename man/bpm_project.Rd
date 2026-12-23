@@ -61,7 +61,7 @@ a self-contained \code{bpm_proj_pm} object requiring only base R at deployment.
 set.seed(1)
 d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
+fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "ridge")
 proj <- bpm_project(fit, type = "pm")
 proj
 predict(proj, newdata = d[1:5, ])

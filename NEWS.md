@@ -8,10 +8,11 @@
     `bpm_proj_pm`). There are no aliases for the old names.
   * `posterior()` is now `bpm_posterior()`, and `likelihood()` is
     `bpm_likelihood()`; other packages export the short names.
-  * `bridge()` is renamed `bayes_ridge()` (not `ridge()`, which survival
-    exports). `bridge()` still works for now but is deprecated.
+  * Priors are made with `bpm_prior()`: `flat()`, `jeffreys()`, `log_f(m = 2)` and
+    `bridge()` are now `bpm_prior("flat")`, `bpm_prior("jeffreys")`,
+    `bpm_prior("log_f", m = 2)` and `bpm_prior("ridge")`.
   * `bpm_fit()` now requires `family`; priors can also be given as strings.
-  * The default prior is now `bayes_ridge()` (was `log_f(m = 2)`): its
+  * The default prior is now `"ridge"` (was log-F with `m = 2`): its
     strength is learned from the data, it does not depend on the scale of
     the predictors, and it extends to other model families.
 * New: `bpm()` constructor for coefficients-only deployable objects, and
@@ -29,7 +30,7 @@
 * Fix: `print()` no longer shows "Prior: Prior:", and `bpm_project()` objects
   show the user's call.
 
-* New prior `mvnormal(mean, cov)`: a full-covariance Gaussian prior on all
+* New prior `bpm_prior("mvnormal", mean, cov)`: a full-covariance Gaussian prior on all
   coefficients, intercept included, matched to the design-matrix columns by
   name; `mean` may also be a `bpm` object. Intended for evidence carried over
   from other populations (e.g. a hub's posterior predictive for a new

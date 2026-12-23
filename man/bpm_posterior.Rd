@@ -44,7 +44,7 @@ martingale variability of Breslow's estimator with that induced by estimating
 set.seed(1)
 d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f")
 m <- bpm_posterior(fit)   # coefficients and covariance only
 m
 predict(m, newdata = d[1:5, ], method = "pm")

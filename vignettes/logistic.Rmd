@@ -54,23 +54,25 @@ c(dev = nrow(dev), new = nrow(new))
 shrinkage:
 
 ```{r fit}
-fit <- bpm_fit(FM, data = dev, family = "binomial", prior = log_f(m = 2))
+fit <- bpm_fit(FM, data = dev, family = "binomial", prior = "log_f")
 fit
 ```
 
-Four priors are available, as constructors or as strings:
+Priors are made with `bpm_prior()`. Where no settings are needed, the name alone
+will do:
 
 ```{r priors}
-sapply(c("flat", "jeffreys", "log_f", "bayes_ridge"),
+sapply(c("flat", "jeffreys", "log_f", "ridge"),
        function(p) coef(bpm_fit(FM, data = dev, family = "binomial",
                                prior = p))[["X1"]])
-identical(coef(bpm_fit(FM, data = dev, family = "binomial", prior = "jeffreys")),
-          coef(bpm_fit(FM, data = dev, family = "binomial", prior = jeffreys())))
+identical(coef(bpm_fit(FM, data = dev, family = "binomial", prior = "log_f")),
+          coef(bpm_fit(FM, data = dev, family = "binomial",
+                       prior = "log_f")))
 ```
 
 Strings take the constructor defaults, so use the constructor when you need an
-argument, as in `log_f(m = 5)`. The Bayesian ridge prior is `bayes_ridge()`
-(string `"bayes_ridge"` or `"ridge"`); it is not called `ridge()` because
+argument, as in `bpm_prior("log_f", m = 5)`. The Bayesian ridge prior is `bpm_prior("ridge")`
+(string `"ridge"` or `"ridge"`); it is not called `ridge()` because
 **survival** exports a function of that name.
 
 ## The deployable object
@@ -118,7 +120,7 @@ the data's contribution with no prior mixed in — because the test needs two
 independent sources of information:
 
 ```{r check}
-local_fit <- bpm_fit(FM, data = new, family = "binomial", prior = flat())
+local_fit <- bpm_fit(FM, data = new, family = "binomial", prior = "flat")
 bpm_check(m, local_fit)
 ```
 

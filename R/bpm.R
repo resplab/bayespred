@@ -18,12 +18,11 @@
 #'   response type, so a mismatch is an error rather than a silent default.
 #'   The survival families are experimental and currently accept only the flat
 #'   prior.
-#' @param prior A prior specification created by [flat()], [jeffreys()],
-#'   [log_f()], [bayes_ridge()], or [mvnormal()]. The first four may also be given
-#'   as a bare string (`"flat"`, `"jeffreys"`, `"log_f"`, `"bayes_ridge"`), in which
-#'   case the constructor's defaults are used. Default: [bayes_ridge()], whose
+#' @param prior A prior from [bpm_prior()], such as `"log_f"`, or
+#'   the name of one, such as `"jeffreys"`, to use its default settings. The
+#'   default is the Bayesian ridge prior, whose
 #'   strength is estimated from the data and does not depend on the scale of
-#'   the predictors. The survival families currently require `prior = flat()`.
+#'   the predictors. The survival families currently require `prior = "flat"`.
 #' @param model Logical. If `TRUE` (default), store the model frame on the
 #'   returned object (used by `predict()` when `newdata` is absent). With
 #'   `model = FALSE` the fit holds no individual-level data. For a Cox fit this
@@ -47,7 +46,7 @@
 #'   \item{`call`}{The matched call.}
 #'   \item{`model`}{The model frame (if `model = TRUE`).}
 #'   \item{`fit_method`}{Internal tag identifying the fitting backend.}
-#'   \item{`prior_fitted`}{For [bayes_ridge()]: the prior actually used -- `lambda`
+#'   \item{`prior_fitted`}{For the ridge prior: the prior actually used -- `lambda`
 #'     (the REML-estimated penalty), the predictors' `center` and `scale`, and
 #'     `precision`, the implied independent normal prior precision of each
 #'     original-scale coefficient (0 for the unpenalised intercept). `NULL` for
@@ -59,12 +58,12 @@
 #' }
 #'
 #' @seealso [predict.bpm_fit()], [predict.bpm()], [bpm_posterior()],
-#'   [flat()], [jeffreys()], [log_f()], [bayes_ridge()], [mvnormal()]
+#'   [bpm_prior()]
 #'
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x = rnorm(200), y = rbinom(200, 1, 0.3))
-#' fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = "log_f")
 #' predict(fit, data.frame(x = 0.5))
 #'
 #' # Extract the deployable posterior and predict from it
@@ -73,7 +72,7 @@
 #'
 #' @export
 bpm_fit <- function(formula, data, family,
-                prior  = bayes_ridge(),
+                prior  = bpm_prior("ridge"),
                 model  = TRUE,
                 time   = NULL,
                 ...) {
@@ -138,7 +137,7 @@ bpm_fit <- function(formula, data, family,
       call       = cl,
       model      = if (isTRUE(model)) mf else NULL,
       fit_method = fit_result$fit_method,
-      # bayes_ridge(): the prior actually used (estimated penalty, scales, and the
+      # Ridge: the prior actually used (estimated penalty, scales, and the
       # implied per-coefficient precision on the original scale); NULL otherwise
       prior_fitted = fit_result$prior_fitted,
       # The likelihood's own score and curvature at the fitted coefficients,

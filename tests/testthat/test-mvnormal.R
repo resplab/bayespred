@@ -1,28 +1,28 @@
-# mvnormal(): full-covariance Gaussian prior on all coefficients (e.g. a hub's
+# the mvnormal prior: full-covariance Gaussian prior on all coefficients (e.g. a hub's
 # posterior predictive), fitted by penalised IRLS; bpm_likelihood() removes it.
 
 mk_prior <- function(nm, mean = rep(0, length(nm)), sd = rep(1, length(nm)), rho = 0.3) {
   R <- matrix(rho, length(nm), length(nm)); diag(R) <- 1
   S <- diag(sd, length(nm)) %*% R %*% diag(sd, length(nm))
   dimnames(S) <- list(nm, nm)
-  mvnormal(setNames(mean, nm), S)
+  bpm_prior("mvnormal", setNames(mean, nm), S)
 }
 nm3 <- c("(Intercept)", "x1", "x2")
 
 test_that("constructor validates its input", {
   S <- diag(2)
-  expect_error(mvnormal(c(0, 0), S), "unique names")
-  expect_error(mvnormal(c(a = 0, a = 0), S), "unique names")
-  expect_error(mvnormal(c(a = 0, b = NA), S), "finite")
-  expect_error(mvnormal(c(a = 0, b = 0), diag(3)), "2 x 2")
-  expect_error(mvnormal(c(a = 0, b = 0), matrix(c(1, 2, 2, 1), 2)), "positive definite")
-  expect_error(mvnormal(c(a = 0, b = 0), matrix(c(1, 0.5, 0.2, 1), 2)), "symmetric")
-  expect_error(mvnormal(c(a = 0, b = 0), matrix(c(1, 0, 0, 1), 2,
+  expect_error(bpm_prior("mvnormal", c(0, 0), S), "unique names")
+  expect_error(bpm_prior("mvnormal", c(a = 0, a = 0), S), "unique names")
+  expect_error(bpm_prior("mvnormal", c(a = 0, b = NA), S), "finite")
+  expect_error(bpm_prior("mvnormal", c(a = 0, b = 0), diag(3)), "2 x 2")
+  expect_error(bpm_prior("mvnormal", c(a = 0, b = 0), matrix(c(1, 2, 2, 1), 2)), "positive definite")
+  expect_error(bpm_prior("mvnormal", c(a = 0, b = 0), matrix(c(1, 0.5, 0.2, 1), 2)), "symmetric")
+  expect_error(bpm_prior("mvnormal", c(a = 0, b = 0), matrix(c(1, 0, 0, 1), 2,
                                                   dimnames = list(c("b", "a"), c("b", "a")))),
                "must equal")
   expect_error(bpm_fit(y ~ x1, data = toy, family = "binomial", prior = "mvnormal"),
                "mean and covariance")
-  pr <- mvnormal(c(a = 1, b = 2), diag(c(4, 9)))
+  pr <- bpm_prior("mvnormal", c(a = 1, b = 2), diag(c(4, 9)))
   expect_s3_class(pr, c("prior_mvnormal", "bpm_prior"))
   expect_equal(unname(pr$precision), diag(c(1 / 4, 1 / 9)))
   expect_output(print(pr), "multivariate normal \\(2 coefficients\\)")
@@ -43,7 +43,7 @@ test_that("the fit is the MAP: it matches mgcv with the prior as a fixed penalty
 
 test_that("the prior is matched by name, in any order; mismatches are errors", {
   pr  <- mk_prior(nm3, mean = c(-0.5, 0.3, -0.2))
-  rev <- mvnormal(pr$mean[3:1], pr$cov[3:1, 3:1])
+  rev <- bpm_prior("mvnormal", pr$mean[3:1], pr$cov[3:1, 3:1])
   f1 <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = pr)
   f2 <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = rev)
   expect_equal(coef(f1), coef(f2))
@@ -75,7 +75,7 @@ test_that("bpm_likelihood() removes the prior exactly", {
 test_that("a vague prior gives the MLE; a tight prior gives the prior mean", {
   vague <- mk_prior(nm3, sd = rep(1e3, 3), rho = 0)
   f  <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = vague)
-  ml <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = flat())
+  ml <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = bpm_prior("flat"))
   expect_equal(coef(f), coef(ml), tolerance = 1e-4)
   tight <- mk_prior(nm3, mean = c(-1, 1, -1), sd = rep(1e-4, 3), rho = 0)
   ft <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = tight)
@@ -96,19 +96,19 @@ test_that("separation: the fit and its likelihood summary are finite", {
 })
 
 test_that("a bpm can serve as the prior (e.g. the hub's predictive model)", {
-  base <- bpm_fit(y ~ x1 + x2, data = toy[1:150, ], family = "binomial", prior = bayes_ridge())
-  pr   <- mvnormal(bpm_posterior(base))
+  base <- bpm_fit(y ~ x1 + x2, data = toy[1:150, ], family = "binomial", prior = bpm_prior("ridge"))
+  pr   <- bpm_prior("mvnormal", bpm_posterior(base))
   expect_equal(pr$mean, coef(base))
   f <- bpm_fit(y ~ x1 + x2, data = toy[151:300, ], family = "binomial", prior = pr)
   expect_true(all(is.finite(coef(f))))
-  expect_error(mvnormal(bpm_posterior(base), diag(3)), "not both")
+  expect_error(bpm_prior("mvnormal", bpm_posterior(base), diag(3)), "not both")
 })
 
 test_that("survival fits still refuse it", {
   skip_if_not_installed("survival")
   set.seed(1)
   d <- data.frame(t = rexp(100), s = rbinom(100, 1, 0.7), x = rnorm(100))
-  pr <- mvnormal(c(x = 0), matrix(1, 1, 1))
+  pr <- bpm_prior("mvnormal", c(x = 0), matrix(1, 1, 1))
   expect_error(bpm_fit(survival::Surv(t, s) ~ x, data = d, family = "cox", prior = pr),
-               "only `prior = flat\\(\\)`")
+               "support only")
 })

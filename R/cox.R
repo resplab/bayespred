@@ -148,7 +148,7 @@
 .bpm_fit_cox <- function(formula, data, prior, model, cl, time = NULL,
                         ties = "breslow", ...) {
   if (!inherits(prior, "prior_flat"))
-    stop("Cox models currently support only `prior = flat()`; the log-F and ",
+    stop("Cox models currently support only `prior = \"flat\"`; the log-F and ",
          "Jeffreys priors are logistic-specific and the ridge backend has no ",
          "Cox equivalent yet.", call. = FALSE)
   if (!isTRUE(model) && is.null(time))

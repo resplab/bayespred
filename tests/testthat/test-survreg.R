@@ -25,21 +25,21 @@ dexp <- sim_exp(2000)
 
 test_that("bpm_fit routes parametric families to survreg", {
   f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dexp,
-              family = "exponential", prior = flat())
+              family = "exponential", prior = bpm_prior("flat"))
   expect_s3_class(f, "bpm_fit")
   expect_null(f$posterior)
   expect_equal(f$fit_method, "survreg_exponential")
 })
 
-test_that("only flat() is available for parametric survival", {
+test_that("only the flat prior is available for parametric survival", {
   expect_error(bpm_fit(Surv(time, status) ~ x1 + x2, data = dexp,
-                      family = "weibull", prior = log_f(m = 2)),
+                      family = "weibull", prior = bpm_prior("log_f", m = 2)),
                "only .*flat")
 })
 
 test_that("exponential recovers the PH parameters", {
   f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dexp,
-              family = "exponential", prior = flat())
+              family = "exponential", prior = bpm_prior("flat"))
   m <- bpm_posterior(f, time = HORIZON)
 
   expect_equal(names(coef(m)), c("(Intercept)", "x1", "x2"))
@@ -51,7 +51,7 @@ test_that("exponential recovers the PH parameters", {
 
 test_that("exponential: Sigma_plus does not depend on time", {
   f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dexp,
-              family = "exponential", prior = flat())
+              family = "exponential", prior = bpm_prior("flat"))
   a <- bpm_posterior(f, time = 1); b <- bpm_posterior(f, time = 25)
   expect_equal(a$vcov, b$vcov)                       # J = -I, no time anywhere
   expect_equal(coef(a)[-1], coef(b)[-1])
@@ -61,9 +61,9 @@ test_that("exponential: Sigma_plus does not depend on time", {
 test_that("exponential: the compatibility test is horizon-invariant", {
   set.seed(78)
   a <- bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_exp(1500),
-              family = "exponential", prior = flat())
+              family = "exponential", prior = bpm_prior("flat"))
   b <- bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_exp(1200),
-              family = "exponential", prior = flat())
+              family = "exponential", prior = bpm_prior("flat"))
   # log time cancels in the difference and never enters the covariance
   t1 <- bpm_check(bpm_posterior(a, time = 1),  bpm_likelihood(b, time = 1))$statistic
   t2 <- bpm_check(bpm_posterior(a, time = 30), bpm_likelihood(b, time = 30))$statistic
@@ -76,7 +76,7 @@ test_that("the link follows the error distribution", {
   lk <- c(weibull = "cloglog", lognormal = "probit", loglogistic = "logit")
   for (ds in names(lk)) {
     m <- bpm_posterior(bpm_fit(Surv(time, status) ~ x1 + x2, data = d,
-                          family = ds, prior = flat()), time = HORIZON)
+                          family = ds, prior = bpm_prior("flat")), time = HORIZON)
     expect_equal(m$family$link, unname(lk[ds]), info = ds)
     expect_equal(m$dist, ds)
     p <- predict(m, data.frame(x1 = c(-1, 1), x2 = c(0, 0)), method = "pe")
@@ -91,7 +91,7 @@ test_that("predicted risk matches the survreg survival curve", {
   for (ds in c("exponential", "weibull", "lognormal", "loglogistic")) {
     sr <- survreg(Surv(time, status) ~ x1 + x2, data = d, dist = ds)
     m  <- bpm_posterior(bpm_fit(Surv(time, status) ~ x1 + x2, data = d,
-                           family = ds, prior = flat()), time = HORIZON)
+                           family = ds, prior = bpm_prior("flat")), time = HORIZON)
     # Invert through survreg itself: the time at which the fitted distribution
     # reaches our predicted risk must be time. predict.survreg() returns one
     # column per requested p, so the diagonal is the row-matched answer.
@@ -104,7 +104,7 @@ test_that("predicted risk matches the survreg survival curve", {
 
 test_that("bpm_posterior() with no time gives the coefficients-only object", {
   f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dexp,
-              family = "exponential", prior = flat())
+              family = "exponential", prior = bpm_prior("flat"))
   m <- bpm_posterior(f)
   expect_s3_class(m, "bpm_lp")
   expect_null(m$family)
@@ -121,7 +121,7 @@ test_that("Sigma_plus for weibull agrees with the sampling distribution", {
   R <- 800; N <- 4000
   out <- lapply(seq_len(R), function(i) {
     f <- tryCatch(bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_wb(N),
-                         family = "weibull", prior = flat()),
+                         family = "weibull", prior = bpm_prior("flat")),
                   error = function(e) NULL)
     if (is.null(f)) return(NULL)
     m <- tryCatch(bpm_posterior(f, time = HORIZON), error = function(e) NULL)
@@ -145,7 +145,7 @@ test_that("Sigma_plus for weibull agrees with the sampling distribution", {
 
 test_that("a survreg fit stores no individual-level data", {
   f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dexp, family = "weibull",
-              prior = flat(), model = FALSE)
+              prior = bpm_prior("flat"), model = FALSE)
   expect_null(f$model)
   expect_named(f$survreg$fit, c("coefficients", "scale", "vcov"))
   expect_identical(environment(bpm_posterior(f, time = HORIZON)$terms), globalenv())
@@ -155,7 +155,7 @@ test_that("a survreg fit stores no individual-level data", {
 test_that("spline terms keep their training knots at prediction time", {
   skip_if_not_installed("splines")
   f  <- bpm_fit(Surv(time, status) ~ splines::ns(x1, 3) + x2, data = dexp,
-               family = "weibull", prior = flat())
+               family = "weibull", prior = bpm_prior("flat"))
   sr <- survreg(Surv(time, status) ~ splines::ns(x1, 3) + x2, data = dexp,
                 dist = "weibull")
   nd <- data.frame(x1 = c(-1, 0, 1.5), x2 = c(0, 0.2, -0.4))

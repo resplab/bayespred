@@ -35,7 +35,7 @@
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "ridge")
 #' proj <- bpm_project(fit, type = "pm")
 #' proj
 #' predict(proj, newdata = d[1:5, ])
@@ -214,7 +214,7 @@ bpm_project <- function(object, type = c("pm", "full"),
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "ridge")
 #' predict(bpm_project(fit), newdata = d[1:5, ])
 #' @export
 predict.bpm_proj_pm <- function(object, newdata,
@@ -237,7 +237,7 @@ predict.bpm_proj_pm <- function(object, newdata,
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "ridge")
 #' coef(bpm_project(fit))
 #' @export
 coef.bpm_proj_pm <- function(object, ...) object$coefficients
@@ -250,7 +250,7 @@ coef.bpm_proj_pm <- function(object, ...) object$coefficients
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = bayes_ridge())
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "ridge")
 #' print(bpm_project(fit))
 #' @export
 print.bpm_proj_pm <- function(x, ...) {

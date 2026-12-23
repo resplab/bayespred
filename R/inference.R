@@ -37,11 +37,11 @@
 #' data (the stored model frame, or `data`), and under separation it returns
 #' non-finite or arbitrarily large estimates.
 #'
-#' For the `flat()` prior the fitted coefficients are the MLE, so both routes
+#' For the flat prior the fitted coefficients are the MLE, so both routes
 #' return the stored posterior.
 #'
 #' For a Cox fit, `time` is required and the unpenalised partial-likelihood fit
-#' is packaged at that horizon; since only `flat()` is available for Cox, the
+#' is packaged at that horizon; since only the flat prior is available for Cox, the
 #' likelihood and the posterior coincide.
 #'
 #' @param object A model object (e.g. `bpm_fit`).
@@ -71,7 +71,7 @@
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f")
 #' lik <- bpm_likelihood(fit)   # Gaussian summary of the likelihood alone
 #' lik$coefficients
 #' @export
@@ -107,7 +107,7 @@ bpm_likelihood <- function(object, ...) UseMethod("bpm_likelihood")
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f")
 #' m <- bpm_posterior(fit)   # coefficients and covariance only
 #' m
 #' predict(m, newdata = d[1:5, ], method = "pm")
@@ -123,7 +123,7 @@ bpm_likelihood.bpm_fit <- function(object, data = NULL, time = NULL, refit = FAL
   .no_dots(..., .fn = "bpm_likelihood")
   if (!is.logical(refit) || length(refit) != 1L || is.na(refit))
     stop("`refit` must be TRUE or FALSE.", call. = FALSE)
-  # Cox: only flat() is supported, so the partial likelihood and the posterior
+  # Cox: only the flat prior is supported, so the partial likelihood and the posterior
   # coincide. Return the plain list this generic promises, not the bpm --
   # bpm_posterior() is the entry point when a deployable object is wanted.
   if (.is_cox(object) || .is_survreg(object)) {
@@ -230,13 +230,13 @@ bpm_likelihood.bpm_fit <- function(object, data = NULL, time = NULL, refit = FAL
 
 #' @rdname bpm_likelihood
 #' @param prior For a `bpm` object: the prior it was fitted under, as a prior
-#'   specification ([flat()], [log_f()] or [mvnormal()]). The likelihood is then
+#'   specification from [bpm_prior()]: flat, log-F or multivariate normal. The likelihood is then
 #'   recovered from the coefficients and covariance alone -- no data -- which is
 #'   what a coordinating hub does with the fitted model a site sends it: with
 #'   \eqn{b} and \eqn{V} the fitted coefficients and covariance, the
 #'   likelihood's score and curvature at \eqn{b} are minus the prior's,
 #'   \eqn{g = -\nabla \log p(b)} and \eqn{\Lambda = V^{-1} - [-\nabla^2 \log
-#'   p(b)]}. Exact for these priors; [bayes_ridge()] and [jeffreys()] cannot be removed
+#'   p(b)]}. Exact for these priors; the ridge and Jeffreys priors cannot be removed
 #'   without the data (use `bpm_likelihood()` on the `bpm_fit` at the site). `V`
 #'   must be the model-based covariance of the fit under `prior`, not a robust
 #'   one.
@@ -245,7 +245,7 @@ bpm_likelihood.bpm <- function(object, prior, ...) {
   .no_dots(..., .fn = "bpm_likelihood")
   if (missing(prior))
     stop("Give the prior the model was fitted under, e.g. ",
-         "bpm_likelihood(m, prior = log_f(m = 2)).", call. = FALSE)
+         "bpm_likelihood(m, prior = bpm_prior(\"log_f\", m = 2)).", call. = FALSE)
   prior <- .as_prior(prior)
   if (!is.null(object$time))
     stop("Prior removal is not available for a survival model packaged at a ",
@@ -271,7 +271,7 @@ bpm_likelihood.bpm <- function(object, prior, ...) {
     miss  <- setdiff(nm, names(prior$mean))
     extra <- setdiff(names(prior$mean), nm)
     if (length(miss) || length(extra))
-      stop("The mvnormal() prior does not match the model's coefficients.",
+      stop("The multivariate normal prior does not match the model's coefficients.",
            call. = FALSE)
     D <- prior$precision[nm, nm, drop = FALSE]
     g <- as.vector(D %*% (b - prior$mean[nm]))

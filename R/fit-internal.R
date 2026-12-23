@@ -153,12 +153,12 @@
 # (X'WX + P0)^-1. Coefficients are matched to the prior by name.
 .fit_mvnormal <- function(X, y, prior, family, maxit = 100L, tol = 1e-10) {
   if (!identical(family$link, "logit"))
-    stop("mvnormal() is implemented for the logit link only.", call. = FALSE)
+    stop("The multivariate normal prior is implemented for the logit link only.", call. = FALSE)
   nms   <- colnames(X)
   miss  <- setdiff(nms, names(prior$mean))
   extra <- setdiff(names(prior$mean), nms)
   if (length(miss) || length(extra))
-    stop("The mvnormal() prior does not match the model's coefficients.",
+    stop("The multivariate normal prior does not match the model's coefficients.",
          if (length(miss))  paste0(" Missing from the prior: ",
                                    paste(miss, collapse = ", "), "."),
          if (length(extra)) paste0(" Not in the model: ",

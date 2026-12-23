@@ -20,11 +20,11 @@ test_that("components sum to the total in both statistic and df", {
   set.seed(11)
   d <- data.frame(x1 = rnorm(400), x2 = rnorm(400), x3 = rnorm(400))
   d$y <- rbinom(400, 1, plogis(-1 + d$x1 - 0.4 * d$x2))
-  f  <- bpm_fit(y ~ x1 + x2 + x3, data = d, family = "binomial", prior = flat())
+  f  <- bpm_fit(y ~ x1 + x2 + x3, data = d, family = "binomial", prior = bpm_prior("flat"))
 
   d2 <- data.frame(x1 = rnorm(400), x2 = rnorm(400), x3 = rnorm(400))
   d2$y <- rbinom(400, 1, plogis(-0.4 + 1.3 * d2$x1 - 0.4 * d2$x2))
-  g  <- bpm_fit(y ~ x1 + x2 + x3, data = d2, family = "binomial", prior = flat())
+  g  <- bpm_fit(y ~ x1 + x2 + x3, data = d2, family = "binomial", prior = bpm_prior("flat"))
 
   res <- bpm_check(f, g)
   expect_equal(sum(res$components$statistic), res$statistic)
@@ -53,11 +53,11 @@ test_that("an intercept shift loads on the intercept component", {
   set.seed(12)
   d <- data.frame(x1 = rnorm(3000))
   d$y <- rbinom(3000, 1, plogis(-1 + 0.8 * d$x1))
-  f <- bpm_fit(y ~ x1, data = d, family = "binomial", prior = flat())
+  f <- bpm_fit(y ~ x1, data = d, family = "binomial", prior = bpm_prior("flat"))
 
   s <- data.frame(x1 = rnorm(3000))
   s$y <- rbinom(3000, 1, plogis(0.6 + 0.8 * s$x1))   # intercept only
-  g <- bpm_fit(y ~ x1, data = s, family = "binomial", prior = flat())
+  g <- bpm_fit(y ~ x1, data = s, family = "binomial", prior = bpm_prior("flat"))
 
   res <- bpm_check(f, g)
   expect_lt(res$p.value, 0.001)
@@ -86,11 +86,11 @@ test_that("bpm_fit as `local` uses the likelihood, not the posterior", {
   set.seed(13)
   d <- data.frame(x1 = rnorm(300))
   d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1))
-  f <- bpm_fit(y ~ x1, data = d, family = "binomial", prior = flat())
+  f <- bpm_fit(y ~ x1, data = d, family = "binomial", prior = bpm_prior("flat"))
 
   d2 <- data.frame(x1 = rnorm(300))
   d2$y <- rbinom(300, 1, plogis(-1 + 0.8 * d2$x1))
-  g <- bpm_fit(y ~ x1, data = d2, family = "binomial", prior = log_f(m = 2))   # non-flat prior
+  g <- bpm_fit(y ~ x1, data = d2, family = "binomial", prior = bpm_prior("log_f", m = 2))   # non-flat prior
 
   expect_equal(bpm_check(f, g)$statistic,
                bpm_check(f, bpm_likelihood(g))$statistic)
@@ -139,7 +139,7 @@ test_that("p-values are approximately uniform under H0", {
     beta <- b0 + as.numeric(crossprod(R, rnorm(2)))   # draw from the prior
     d    <- data.frame(x1 = rnorm(800))
     d$y  <- rbinom(800, 1, plogis(beta[1] + beta[2] * d$x1))
-    fit  <- bpm_fit(y ~ x1, data = d, family = "binomial", prior = flat())
+    fit  <- bpm_fit(y ~ x1, data = d, family = "binomial", prior = bpm_prior("flat"))
     bpm_check(prior, fit)$p.value
   })
 

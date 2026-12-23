@@ -8,7 +8,7 @@ bpm_fit(
   formula,
   data,
   family,
-  prior = bayes_ridge(),
+  prior = bpm_prior("ridge"),
   model = TRUE,
   time = NULL,
   ...
@@ -27,12 +27,11 @@ response type, so a mismatch is an error rather than a silent default.
 The survival families are experimental and currently accept only the flat
 prior.}
 
-\item{prior}{A prior specification created by \code{\link[=flat]{flat()}}, \code{\link[=jeffreys]{jeffreys()}},
-\code{\link[=log_f]{log_f()}}, \code{\link[=bayes_ridge]{bayes_ridge()}}, or \code{\link[=mvnormal]{mvnormal()}}. The first four may also be given
-as a bare string (\code{"flat"}, \code{"jeffreys"}, \code{"log_f"}, \code{"bayes_ridge"}), in which
-case the constructor's defaults are used. Default: \code{\link[=bayes_ridge]{bayes_ridge()}}, whose
+\item{prior}{A prior from \code{\link[=bpm_prior]{bpm_prior()}}, such as \code{"log_f"}, or
+the name of one, such as \code{"jeffreys"}, to use its default settings. The
+default is the Bayesian ridge prior, whose
 strength is estimated from the data and does not depend on the scale of
-the predictors. The survival families currently require \code{prior = flat()}.}
+the predictors. The survival families currently require \code{prior = "flat"}.}
 
 \item{model}{Logical. If \code{TRUE} (default), store the model frame on the
 returned object (used by \code{predict()} when \code{newdata} is absent). With
@@ -60,7 +59,7 @@ with base R only.}
 \item{\code{call}}{The matched call.}
 \item{\code{model}}{The model frame (if \code{model = TRUE}).}
 \item{\code{fit_method}}{Internal tag identifying the fitting backend.}
-\item{\code{prior_fitted}}{For \code{\link[=bayes_ridge]{bayes_ridge()}}: the prior actually used -- \code{lambda}
+\item{\code{prior_fitted}}{For the ridge prior: the prior actually used -- \code{lambda}
 (the REML-estimated penalty), the predictors' \code{center} and \code{scale}, and
 \code{precision}, the implied independent normal prior precision of each
 original-scale coefficient (0 for the unpenalised intercept). \code{NULL} for
@@ -84,7 +83,7 @@ be extracted with \code{\link[=bpm_posterior]{bpm_posterior()}}. Both \code{bpm_
 \examples{
 set.seed(1)
 d <- data.frame(x = rnorm(200), y = rbinom(200, 1, 0.3))
-fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = log_f(m = 2))
+fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = "log_f")
 predict(fit, data.frame(x = 0.5))
 
 # Extract the deployable posterior and predict from it
@@ -94,5 +93,5 @@ predict(post, data.frame(x = 0.5))
 }
 \seealso{
 \code{\link[=predict.bpm_fit]{predict.bpm_fit()}}, \code{\link[=predict.bpm]{predict.bpm()}}, \code{\link[=bpm_posterior]{bpm_posterior()}},
-\code{\link[=flat]{flat()}}, \code{\link[=jeffreys]{jeffreys()}}, \code{\link[=log_f]{log_f()}}, \code{\link[=bayes_ridge]{bayes_ridge()}}, \code{\link[=mvnormal]{mvnormal()}}
+\code{\link[=bpm_prior]{bpm_prior()}}
 }

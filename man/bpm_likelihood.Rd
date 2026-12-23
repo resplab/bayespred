@@ -30,13 +30,13 @@ fitted coefficients, from quantities stored at fit time. \code{TRUE} refits the
 unpenalised model and returns its MLE.}
 
 \item{prior}{For a \code{bpm} object: the prior it was fitted under, as a prior
-specification (\code{\link[=flat]{flat()}}, \code{\link[=log_f]{log_f()}} or \code{\link[=mvnormal]{mvnormal()}}). The likelihood is then
+specification from \code{\link[=bpm_prior]{bpm_prior()}}: flat, log-F or multivariate normal. The likelihood is then
 recovered from the coefficients and covariance alone -- no data -- which is
 what a coordinating hub does with the fitted model a site sends it: with
 \eqn{b} and \eqn{V} the fitted coefficients and covariance, the
 likelihood's score and curvature at \eqn{b} are minus the prior's,
 \eqn{g = -\nabla \log p(b)} and \eqn{\Lambda = V^{-1} - [-\nabla^2 \log
-p(b)]}. Exact for these priors; \code{\link[=bayes_ridge]{bayes_ridge()}} and \code{\link[=jeffreys]{jeffreys()}} cannot be removed
+p(b)]}. Exact for these priors; the ridge and Jeffreys priors cannot be removed
 without the data (use \code{bpm_likelihood()} on the \code{bpm_fit} at the site). \code{V}
 must be the model-based covariance of the fit under \code{prior}, not a robust
 one.}
@@ -79,18 +79,18 @@ MLE and inverse observed information are returned instead. This needs the
 data (the stored model frame, or \code{data}), and under separation it returns
 non-finite or arbitrarily large estimates.
 
-For the \code{flat()} prior the fitted coefficients are the MLE, so both routes
+For the flat prior the fitted coefficients are the MLE, so both routes
 return the stored posterior.
 
 For a Cox fit, \code{time} is required and the unpenalised partial-likelihood fit
-is packaged at that horizon; since only \code{flat()} is available for Cox, the
+is packaged at that horizon; since only the flat prior is available for Cox, the
 likelihood and the posterior coincide.
 }
 \examples{
 set.seed(1)
 d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f")
 lik <- bpm_likelihood(fit)   # Gaussian summary of the likelihood alone
 lik$coefficients
 }

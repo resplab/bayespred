@@ -23,8 +23,8 @@ Print a compatibility test
 set.seed(1)
 d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f")
 new <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 new$y <- rbinom(300, 1, plogis(-1 + 0.8 * new$x1 - 0.5 * new$x2))
-print(bpm_check(fit, bpm_fit(y ~ x1 + x2, data = new, family = "binomial", prior = flat())))
+print(bpm_check(fit, bpm_fit(y ~ x1 + x2, data = new, family = "binomial", prior = "flat")))
 }

@@ -12,7 +12,7 @@
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f"))
 #' print(m)
 #' @export
 print.bpm <- function(x, ...) {
@@ -32,7 +32,7 @@ print.bpm <- function(x, ...) {
 #' @return `x`, invisibly.
 #' @examples
 #' library(survival)
-#' fit <- bpm_fit(Surv(time, status) ~ age + sex, data = lung, family = "cox", prior = flat())
+#' fit <- bpm_fit(Surv(time, status) ~ age + sex, data = lung, family = "cox", prior = "flat")
 #' print(bpm_posterior(fit))   # no time horizon: coefficients only
 #' @export
 print.bpm_lp <- function(x, ...) {
@@ -59,7 +59,7 @@ print.bpm_lp <- function(x, ...) {
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f"))
 #' summary(m)
 #' @export
 summary.bpm <- function(object, ...) {
@@ -94,7 +94,7 @@ print.summary.bpm <- function(x, ...) {
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f"))
 #' coef(m)
 #' @export
 coef.bpm <- function(object, ...) object$coefficients
@@ -107,7 +107,7 @@ coef.bpm <- function(object, ...) object$coefficients
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f"))
 #' vcov(m)
 #' @export
 vcov.bpm <- function(object, ...) object$vcov
@@ -148,7 +148,7 @@ vcov.bpm <- function(object, ...) object$vcov
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f")
 #' print(fit)
 #' @export
 print.bpm_fit <- function(x, ...) {
@@ -183,7 +183,7 @@ print.bpm_fit <- function(x, ...) {
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f")
 #' summary(fit)
 #' @export
 summary.bpm_fit <- function(object, ...) {
@@ -240,7 +240,7 @@ print.summary.bpm_fit <- function(x, ...) {
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f")
 #' coef(fit)
 #' @export
 coef.bpm_fit <- function(object, ...) .bpm_fit_pars(object)$coefficients
@@ -258,7 +258,7 @@ coef.bpm_fit <- function(object, ...) .bpm_fit_pars(object)$coefficients
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f")
 #' vcov(fit)
 #' @export
 vcov.bpm_fit <- function(object, ...) .bpm_fit_pars(object)$vcov

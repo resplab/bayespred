@@ -61,11 +61,11 @@ still match.
 ## Fitting
 
 ```{r fit}
-fit <- bpm_fit(FM, data = dev, family = "cox", prior = flat())
+fit <- bpm_fit(FM, data = dev, family = "cox", prior = "flat")
 fit
 ```
 
-There is no intercept and no `$posterior` yet. Only `flat()` is available for
+There is no intercept and no `$posterior` yet. Only the flat prior is available for
 Cox: the log-F and Jeffreys priors are logistic-specific.
 
 ## Packaging at a horizon
@@ -120,7 +120,7 @@ mean linear predictor.
 ## Compatibility with the new cohort
 
 ```{r check}
-bpm_check(m5, bpm_likelihood(bpm_fit(FM, data = new, family = "cox", prior = flat()),
+bpm_check(m5, bpm_likelihood(bpm_fit(FM, data = new, family = "cox", prior = "flat"),
                         time = TIME))
 ```
 
@@ -130,7 +130,7 @@ transport, ignoring whether the absolute risk does.
 
 ```{r check-lp}
 bpm_check(bpm_posterior(fit),
-         bpm_likelihood(bpm_fit(FM, data = new, family = "cox", prior = flat())))
+         bpm_likelihood(bpm_fit(FM, data = new, family = "cox", prior = "flat")))
 ```
 
 The two are exactly nested — the coefficients-only statistic is the
@@ -149,7 +149,7 @@ with identical hazards but different follow-up can conflict. A trend in the
 p-value across horizons is the signature:
 
 ```{r profile}
-loc <- bpm_fit(FM, data = new, family = "cox", prior = flat())
+loc <- bpm_fit(FM, data = new, family = "cox", prior = "flat")
 sapply(c(730, 1096, 1461, 1826), function(t)
   round(bpm_check(bpm_posterior(fit, time = t), bpm_likelihood(loc, time = t))$p.value, 4))
 ```

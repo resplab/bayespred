@@ -84,17 +84,17 @@ compatibility rather than evidence of it.
 set.seed(1)
 dev <- data.frame(x1 = rnorm(500), x2 = rnorm(500))
 dev$y <- rbinom(500, 1, plogis(-1 + 0.8 * dev$x1 - 0.5 * dev$x2))
-fit <- bpm_fit(y ~ x1 + x2, data = dev, family = "binomial", prior = log_f(m = 2))
+fit <- bpm_fit(y ~ x1 + x2, data = dev, family = "binomial", prior = "log_f")
 
 # A compatible new sample
 new <- data.frame(x1 = rnorm(400), x2 = rnorm(400))
 new$y <- rbinom(400, 1, plogis(-1 + 0.8 * new$x1 - 0.5 * new$x2))
-bpm_check(fit, bpm_fit(y ~ x1 + x2, data = new, family = "binomial", prior = flat()))
+bpm_check(fit, bpm_fit(y ~ x1 + x2, data = new, family = "binomial", prior = "flat"))
 
 # A population with a shifted intercept
 shift <- data.frame(x1 = rnorm(400), x2 = rnorm(400))
 shift$y <- rbinom(400, 1, plogis(0.7 + 0.8 * shift$x1 - 0.5 * shift$x2))
-bpm_check(fit, bpm_fit(y ~ x1 + x2, data = shift, family = "binomial", prior = flat()))
+bpm_check(fit, bpm_fit(y ~ x1 + x2, data = shift, family = "binomial", prior = "flat"))
 
 }
 \references{

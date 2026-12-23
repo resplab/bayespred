@@ -19,6 +19,6 @@ Print a horizon-free Cox bpm
 }
 \examples{
 library(survival)
-fit <- bpm_fit(Surv(time, status) ~ age + sex, data = lung, family = "cox", prior = flat())
+fit <- bpm_fit(Surv(time, status) ~ age + sex, data = lung, family = "cox", prior = "flat")
 print(bpm_posterior(fit))   # no time horizon: coefficients only
 }

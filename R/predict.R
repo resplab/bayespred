@@ -101,7 +101,7 @@
 #' set.seed(1)
 #' d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
-#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = log_f(m = 2)))
+#' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f"))
 #' predict(m, newdata = d[1:5, ], method = "pm")         # posterior mean
 #' predict(m, newdata = d[1:5, ], method = "pm_mackay")  # MacKay approximation
 #' predict(m, newdata = d[1:5, ], method = "pe")         # plug-in
@@ -233,7 +233,7 @@ predict.bpm <- function(object, newdata,
 #' @examples
 #' set.seed(1)
 #' d <- data.frame(x = rnorm(200), y = rbinom(200, 1, 0.3))
-#' fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = log_f(m = 2))
+#' fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = "log_f")
 #'
 #' # glm-style
 #' predict(fit, data.frame(x = 0.5), type = "response")

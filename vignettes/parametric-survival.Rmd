@@ -64,7 +64,7 @@ TIME <- 1826
 ```{r fits}
 DISTS <- c("exponential", "weibull", "lognormal", "loglogistic")
 fits  <- lapply(DISTS, function(f) bpm_fit(FM, data = dev, family = f,
-                                          prior = flat()))
+                                          prior = "flat"))
 names(fits) <- DISTS
 sapply(fits, `[[`, "fit_method")
 
@@ -80,7 +80,7 @@ nd <- head(new[c("age", "meno", "size", "grade3", "nodes", "hormon")], 4)
 round(sapply(packed, function(m) predict(m, nd)), 4)
 ```
 
-Only `flat()` is available; the shrinkage priors are logistic-specific.
+Only the flat prior is available; the shrinkage priors are logistic-specific.
 
 ## Exponential is a special case worth knowing
 
@@ -100,7 +100,7 @@ difference — the compatibility test for an exponential model is **exactly
 horizon-invariant**:
 
 ```{r invariance}
-loc_e <- bpm_fit(FM, data = new, family = "exponential", prior = flat())
+loc_e <- bpm_fit(FM, data = new, family = "exponential", prior = "flat")
 sapply(c(365, 1826, 3650), function(t)
   bpm_check(bpm_posterior(fits$exponential, time = t),
            bpm_likelihood(loc_e, time = t))$statistic)
@@ -112,7 +112,7 @@ shape parameter.
 ## Checking compatibility
 
 ```{r check}
-loc_w <- bpm_fit(FM, data = new, family = "weibull", prior = flat())
+loc_w <- bpm_fit(FM, data = new, family = "weibull", prior = "flat")
 bpm_check(bpm_posterior(fits$weibull, time = TIME), bpm_likelihood(loc_w, time = TIME))
 ```
 

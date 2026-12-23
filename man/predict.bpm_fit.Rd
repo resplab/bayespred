@@ -92,7 +92,7 @@ but not at the centre of the interval (Jensen's inequality).
 \examples{
 set.seed(1)
 d <- data.frame(x = rnorm(200), y = rbinom(200, 1, 0.3))
-fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = log_f(m = 2))
+fit <- bpm_fit(y ~ x, data = d, family = "binomial", prior = "log_f")
 
 # glm-style
 predict(fit, data.frame(x = 0.5), type = "response")

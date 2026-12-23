@@ -92,7 +92,7 @@
 
 .bpm_fit_survreg <- function(formula, data, prior, model, cl, dist, ...) {
   if (!inherits(prior, "prior_flat"))
-    stop("Parametric survival models currently support only `prior = flat()`; ",
+    stop("Parametric survival models currently support only `prior = \"flat\"`; ",
          "the log-F and Jeffreys priors are logistic-specific and ridge has ",
          "no survreg backend yet.", call. = FALSE)
 

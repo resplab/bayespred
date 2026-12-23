@@ -629,9 +629,9 @@ time.</p>
 <span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>birthwt<span class="sc">$</span>race <span class="ot">&lt;-</span> <span class="fu">factor</span>(birthwt<span class="sc">$</span>race, <span class="at">levels =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>,</span>
 <span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>                       <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;white&quot;</span>, <span class="st">&quot;black&quot;</span>, <span class="st">&quot;other&quot;</span>))</span>
 <span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co"># Fit under log-F(2) prior (default)</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co"># Fit under a log-F(2) prior (the default is &quot;ridge&quot;)</span></span>
 <span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">bpm_fit</span>(low <span class="sc">~</span> age <span class="sc">+</span> lwt <span class="sc">+</span> race <span class="sc">+</span> smoke <span class="sc">+</span> ht <span class="sc">+</span> ui,</span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>              <span class="at">data =</span> birthwt, <span class="at">family =</span> <span class="st">&quot;binomial&quot;</span>, <span class="at">prior =</span> <span class="fu">log_f</span>(<span class="at">m =</span> <span class="dv">2</span>))</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>              <span class="at">data =</span> birthwt, <span class="at">family =</span> <span class="st">&quot;binomial&quot;</span>, <span class="at">prior =</span> <span class="fu">bpm_prior</span>(<span class="st">&quot;log_f&quot;</span>, <span class="at">m =</span> <span class="dv">2</span>))</span>
 <span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a></span>
 <span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co"># New patient</span></span>
 <span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>new_pt <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">age =</span> <span class="dv">26</span>, <span class="at">lwt =</span> <span class="dv">130</span>, <span class="at">race =</span> <span class="st">&quot;white&quot;</span>,</span>
@@ -651,14 +651,13 @@ time.</p>
 <span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="co">#&gt; [1] 0.2566956</span></span>
 <span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a></span>
 <span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a><span class="co"># Compare all four priors</span></span>
-<span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a>priors <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">flat =</span> <span class="fu">flat</span>(), <span class="at">jeffreys =</span> <span class="fu">jeffreys</span>(),</span>
-<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a>               <span class="at">logf =</span> <span class="fu">log_f</span>(<span class="at">m =</span> <span class="dv">2</span>), <span class="at">ridge =</span> <span class="fu">bayes_ridge</span>())</span>
-<span id="cb2-32"><a href="#cb2-32" tabindex="-1"></a><span class="fu">sapply</span>(priors, <span class="cf">function</span>(p) {</span>
-<span id="cb2-33"><a href="#cb2-33" tabindex="-1"></a>  <span class="fu">predict</span>(<span class="fu">bpm_fit</span>(low <span class="sc">~</span> age <span class="sc">+</span> lwt <span class="sc">+</span> race <span class="sc">+</span> smoke <span class="sc">+</span> ht <span class="sc">+</span> ui,</span>
-<span id="cb2-34"><a href="#cb2-34" tabindex="-1"></a>                 <span class="at">data =</span> birthwt, <span class="at">family =</span> <span class="st">&quot;binomial&quot;</span>, <span class="at">prior =</span> p), new_pt)</span>
-<span id="cb2-35"><a href="#cb2-35" tabindex="-1"></a>})</span>
-<span id="cb2-36"><a href="#cb2-36" tabindex="-1"></a><span class="co">#&gt;      flat  jeffreys      logf     ridge </span></span>
-<span id="cb2-37"><a href="#cb2-37" tabindex="-1"></a><span class="co">#&gt; 0.2493921 0.2581651 0.2609625 0.2691777</span></span></code></pre></div>
+<span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a>priors <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;flat&quot;</span>, <span class="st">&quot;jeffreys&quot;</span>, <span class="st">&quot;log_f&quot;</span>, <span class="st">&quot;ridge&quot;</span>)</span>
+<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a><span class="fu">sapply</span>(priors, <span class="cf">function</span>(p) {</span>
+<span id="cb2-32"><a href="#cb2-32" tabindex="-1"></a>  <span class="fu">predict</span>(<span class="fu">bpm_fit</span>(low <span class="sc">~</span> age <span class="sc">+</span> lwt <span class="sc">+</span> race <span class="sc">+</span> smoke <span class="sc">+</span> ht <span class="sc">+</span> ui,</span>
+<span id="cb2-33"><a href="#cb2-33" tabindex="-1"></a>                 <span class="at">data =</span> birthwt, <span class="at">family =</span> <span class="st">&quot;binomial&quot;</span>, <span class="at">prior =</span> p), new_pt)</span>
+<span id="cb2-34"><a href="#cb2-34" tabindex="-1"></a>})</span>
+<span id="cb2-35"><a href="#cb2-35" tabindex="-1"></a><span class="co">#&gt;      flat  jeffreys     log_f     ridge </span></span>
+<span id="cb2-36"><a href="#cb2-36" tabindex="-1"></a><span class="co">#&gt; 0.2493921 0.2581651 0.2609625 0.2691777</span></span></code></pre></div>
 <h2 id="pm-projection">PM projection</h2>
 <p><code>bpm_project()</code> regresses the posterior-mean soft labels
 onto a design matrix, producing a standalone deployable model that
@@ -703,7 +702,7 @@ self-contained and requires only base R at deployment time.</p>
 contains the MAP estimate, Laplace-approximated covariance, and link
 function. A <code>bpm</code> object is self-contained and can be used
 with <code>predict()</code> directly.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>post <span class="ot">&lt;-</span> <span class="fu">posterior</span>(fit)     <span class="co"># bpm object: MAP + posterior covariance + link</span></span>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>post <span class="ot">&lt;-</span> <span class="fu">bpm_posterior</span>(fit)     <span class="co"># bpm object: MAP + posterior covariance + link</span></span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co"># predict() works directly on the bpm object for a new patient</span></span>
 <span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="fu">predict</span>(post, new_pt)</span>

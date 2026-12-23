@@ -14,7 +14,7 @@ dcox <- sim_ph(600)
 HORIZON  <- 10
 
 test_that("bpm_fit dispatches on a Surv response", {
-  f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = flat())
+  f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = bpm_prior("flat"))
   expect_s3_class(f, "bpm_fit")
   expect_null(f$posterior)
   expect_equal(f$fit_method, "coxph_breslow")
@@ -22,24 +22,24 @@ test_that("bpm_fit dispatches on a Surv response", {
 })
 
 test_that("coefficients match survival::coxph", {
-  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = flat())
+  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = bpm_prior("flat"))
   cx <- coxph(Surv(time, status) ~ x1 + x2, data = dcox, ties = "breslow")
   expect_equal(coef(f), coef(cx))
   expect_equal(vcov(f), vcov(cx), ignore_attr = TRUE)
 })
 
 test_that("time applies only to Cox fits", {
-  f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = flat())
+  f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = bpm_prior("flat"))
   expect_error(predict(f, dcox), "horizon")
 
   g <- bpm_fit(y ~ x, data = data.frame(x = rnorm(50), y = rbinom(50, 1, .4)),
-              family = "binomial", prior = flat())
+              family = "binomial", prior = bpm_prior("flat"))
   expect_error(bpm_posterior(g, time = 5), "only to survival fits")
   expect_error(bpm_likelihood(g, time = 5), "only to survival fits")
 })
 
 test_that("bpm_posterior() without time gives a coefficients-only bpm", {
-  f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = flat())
+  f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = bpm_prior("flat"))
   m <- bpm_posterior(f)
 
   expect_s3_class(m, "bpm_lp")
@@ -52,7 +52,7 @@ test_that("bpm_posterior() without time gives a coefficients-only bpm", {
 })
 
 test_that("predict() on a horizon-free Cox bpm returns the linear predictor", {
-  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = flat())
+  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = bpm_prior("flat"))
   m  <- bpm_posterior(f)
   nd <- data.frame(x1 = c(-1, 0.5, 1), x2 = c(0.5, -0.2, -0.5))
   lp <- as.numeric(as.matrix(nd) %*% coef(m))    # uncentred, no intercept
@@ -81,7 +81,7 @@ test_that("factor covariates keep the same contrasts with and without time", {
   d <- dcox
   d$g <- factor(sample(c("a", "b", "c"), nrow(d), TRUE), levels = c("a","b","c"))
   f  <- bpm_fit(Surv(time, status) ~ x1 + g, data = d, family = "cox",
-               prior = flat())
+               prior = bpm_prior("flat"))
 
   full <- bpm_posterior(f, time = HORIZON)
   lp   <- bpm_posterior(f)
@@ -103,7 +103,7 @@ test_that("the linear predictor is degenerate at the covariate origin", {
   # With no intercept, x = 0 gives lp = 0 with zero variance for every beta.
   # The horizon-bearing object does not have this property: the baseline
   # hazard is exactly what remains uncertain there.
-  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = flat())
+  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = bpm_prior("flat"))
   nd <- data.frame(x1 = 0, x2 = 0)
 
   lp <- predict(bpm_posterior(f), nd, type = "link", se.fit = TRUE)
@@ -115,7 +115,7 @@ test_that("the linear predictor is degenerate at the covariate origin", {
 })
 
 test_that("bpm_likelihood() without time is a plain coefficients-only list", {
-  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = flat())
+  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = bpm_prior("flat"))
   lk <- bpm_likelihood(f)
   expect_false(inherits(lk, "bpm"))
   expect_null(lk$family)
@@ -125,10 +125,10 @@ test_that("bpm_likelihood() without time is a plain coefficients-only list", {
 
 test_that("bpm_check works on the coefficients-only scale", {
   set.seed(505)
-  dev  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_ph(1500), family = "cox", prior = flat())
-  same <- bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_ph(1200), family = "cox", prior = flat())
+  dev  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_ph(1500), family = "cox", prior = bpm_prior("flat"))
+  same <- bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_ph(1200), family = "cox", prior = bpm_prior("flat"))
   att  <- bpm_fit(Surv(time, status) ~ x1 + x2,
-                 data = sim_ph(1200, beta = c(0.4, -0.25)), family = "cox", prior = flat())
+                 data = sim_ph(1200, beta = c(0.4, -0.25)), family = "cox", prior = bpm_prior("flat"))
 
   ok <- bpm_check(bpm_posterior(dev), bpm_likelihood(same))
   expect_equal(ok$df, 2L)                        # no intercept -> p df, not p+1
@@ -142,9 +142,9 @@ test_that("bpm_check works on the coefficients-only scale", {
 
 test_that("the coefficients-only test is the augmented one minus its first row", {
   set.seed(606)
-  dev <- bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_ph(1500), family = "cox", prior = flat())
+  dev <- bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_ph(1500), family = "cox", prior = bpm_prior("flat"))
   hot <- bpm_fit(Surv(time, status) ~ x1 + x2,
-                data = sim_ph(1200, rate = 0.15), family = "cox", prior = flat())
+                data = sim_ph(1200, rate = 0.15), family = "cox", prior = bpm_prior("flat"))
 
   aug <- bpm_check(bpm_posterior(dev, time = HORIZON), bpm_likelihood(hot, time = HORIZON))
   cf  <- bpm_check(bpm_posterior(dev),            bpm_likelihood(hot))
@@ -159,11 +159,11 @@ test_that("the coefficients-only test is the augmented one minus its first row",
 
 test_that("unsupported priors are refused for Cox", {
   expect_error(bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox,
-                      family = "cox", prior = log_f(m = 2)), "only .*flat")
+                      family = "cox", prior = bpm_prior("log_f", m = 2)), "only .*flat")
 })
 
 test_that("bpm_posterior(time) returns a well-formed bpm", {
-  f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = flat())
+  f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = bpm_prior("flat"))
   m <- bpm_posterior(f, time = HORIZON)
 
   expect_s3_class(m, "bpm")
@@ -177,7 +177,7 @@ test_that("bpm_posterior(time) returns a well-formed bpm", {
 })
 
 test_that("log H0(time) matches Breslow from survival::basehaz", {
-  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = flat())
+  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = bpm_prior("flat"))
   cx <- coxph(Surv(time, status) ~ x1 + x2, data = dcox, ties = "breslow")
   bh <- basehaz(cx, centered = FALSE)
   ref <- max(bh$hazard[bh$time <= HORIZON])
@@ -185,7 +185,7 @@ test_that("log H0(time) matches Breslow from survival::basehaz", {
 })
 
 test_that("the same fit packages at many horizons", {
-  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = flat())
+  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = bpm_prior("flat"))
   h  <- vapply(c(5, 10, 20), function(t) bpm_posterior(f, time = t)$H0, 0)
   expect_true(all(diff(h) > 0))
   # slopes are horizon-free; only the intercept block moves
@@ -194,7 +194,7 @@ test_that("the same fit packages at many horizons", {
 })
 
 test_that("bpm_likelihood() matches bpm_posterior() for a Cox fit but is a plain list", {
-  f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = flat())
+  f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = bpm_prior("flat"))
   lk <- bpm_likelihood(f, time = HORIZON); po <- bpm_posterior(f, time = HORIZON)
   expect_equal(lk$coefficients, po$coefficients)
   expect_equal(lk$vcov, po$vcov)
@@ -206,10 +206,10 @@ test_that("bpm_likelihood() matches bpm_posterior() for a Cox fit but is a plain
 
 test_that("bpm_check runs end to end on Cox fits", {
   set.seed(404)
-  dev  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_ph(1500), family = "cox", prior = flat())
-  same <- bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_ph(1200), family = "cox", prior = flat())
+  dev  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_ph(1500), family = "cox", prior = bpm_prior("flat"))
+  same <- bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_ph(1200), family = "cox", prior = bpm_prior("flat"))
   hot  <- bpm_fit(Surv(time, status) ~ x1 + x2,
-                 data = sim_ph(1200, rate = 0.10), family = "cox", prior = flat())
+                 data = sim_ph(1200, rate = 0.10), family = "cox", prior = bpm_prior("flat"))
 
   m <- bpm_posterior(dev, time = HORIZON)
   expect_gt(bpm_check(m, bpm_likelihood(same, time = HORIZON))$p.value, 0.01)
@@ -223,14 +223,14 @@ test_that("bpm_check runs end to end on Cox fits", {
 })
 
 test_that("time outside the observed range errors or warns", {
-  f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = flat())
+  f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = bpm_prior("flat"))
   expect_error(bpm_posterior(f, time = 1e-6), "No events at or before")
   expect_warning(bpm_posterior(f, time = 1e6), "exceeds the largest observed time")
   expect_error(bpm_posterior(f, time = -1), "positive number")
 })
 
 test_that("prediction works through the cloglog link", {
-  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = flat())
+  f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox", prior = bpm_prior("flat"))
   m  <- bpm_posterior(f, time = HORIZON)
   nd <- data.frame(x1 = c(-1, 0, 1), x2 = c(0.5, 0, -0.5))
 
@@ -263,7 +263,7 @@ test_that("Sigma_plus agrees with the sampling distribution", {
   R <- 500; N <- 2000
   out <- lapply(seq_len(R), function(i) {
     f <- tryCatch(bpm_fit(Surv(time, status) ~ x1 + x2, data = sim_ph(N),
-                         family = "cox", prior = flat()), error = function(e) NULL)
+                         family = "cox", prior = bpm_prior("flat")), error = function(e) NULL)
     if (is.null(f)) return(NULL)
     m <- tryCatch(suppressWarnings(bpm_posterior(f, time = HORIZON)),
                   error = function(e) NULL)
@@ -291,15 +291,15 @@ test_that("Sigma_plus agrees with the sampling distribution", {
 test_that("model = FALSE requires time for a Cox fit", {
   expect_error(
     bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox",
-           prior = flat(), model = FALSE),
+           prior = bpm_prior("flat"), model = FALSE),
     "needs `time`")
 })
 
 test_that("model = FALSE keeps no individual-level data, only stored horizons", {
   f0 <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox",
-               prior = flat(), model = FALSE, time = c(5, HORIZON))
+               prior = bpm_prior("flat"), model = FALSE, time = c(5, HORIZON))
   f1 <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox",
-               prior = flat())
+               prior = bpm_prior("flat"))
 
   expect_null(f0$model)
   expect_null(f0$cox$X)
@@ -316,16 +316,16 @@ test_that("model = FALSE keeps no individual-level data, only stored horizons", 
 
 test_that("time given at fit time is validated", {
   expect_error(bpm_fit(Surv(time, status) ~ x1, data = dcox, family = "cox",
-                      prior = flat(), time = c(5, 5)), "duplicated")
+                      prior = bpm_prior("flat"), time = c(5, 5)), "duplicated")
   expect_error(bpm_fit(Surv(time, status) ~ x1, data = dcox, family = "cox",
-                      prior = flat(), time = -1), "positive")
-  expect_error(bpm_fit(y ~ x1, data = toy, family = "binomial", prior = flat(),
+                      prior = bpm_prior("flat"), time = -1), "positive")
+  expect_error(bpm_fit(y ~ x1, data = toy, family = "binomial", prior = bpm_prior("flat"),
                       time = 5), "only to survival fits")
 })
 
 test_that("the packaged bpm does not capture the fitting environment", {
   f <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox",
-              prior = flat())
+              prior = bpm_prior("flat"))
   expect_identical(environment(bpm_posterior(f, time = HORIZON)$terms), globalenv())
   expect_identical(environment(bpm_posterior(f)$terms), globalenv())
   expect_identical(environment(f$formula), globalenv())
@@ -334,7 +334,7 @@ test_that("the packaged bpm does not capture the fitting environment", {
 test_that("spline terms keep their training knots at prediction time", {
   skip_if_not_installed("splines")
   f  <- bpm_fit(Surv(time, status) ~ splines::ns(x1, 3) + x2, data = dcox,
-               family = "cox", prior = flat())
+               family = "cox", prior = bpm_prior("flat"))
   cx <- coxph(Surv(time, status) ~ splines::ns(x1, 3) + x2, data = dcox,
               ties = "breslow")
   nd <- data.frame(x1 = c(-1, 0, 1.5), x2 = c(0, 0.2, -0.4))
@@ -344,7 +344,7 @@ test_that("spline terms keep their training knots at prediction time", {
 
 test_that("Sigma_plus matches survfit's Tsiatis standard error", {
   f  <- bpm_fit(Surv(time, status) ~ x1 + x2, data = dcox, family = "cox",
-               prior = flat())
+               prior = bpm_prior("flat"))
   cx <- coxph(Surv(time, status) ~ x1 + x2, data = dcox, ties = "breslow")
   nd <- data.frame(x1 = c(-1, 0, 1.5), x2 = c(0.5, 0, -0.4))
 
