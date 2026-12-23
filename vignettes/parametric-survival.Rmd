@@ -62,25 +62,24 @@ TIME <- 1826
 ## One interface, four distributions
 
 ```{r fits}
-DISTS <- c("exponential", "weibull", "lognormal", "loglogistic")
-fits  <- lapply(DISTS, function(f) bpm_fit(FM, data = dev, family = f,
-                                          prior = "flat"))
-names(fits) <- DISTS
-sapply(fits, `[[`, "fit_method")
+weib <- bpm_fit(FM, data = dev, family = "weibull",   prior = "flat")
+logn <- bpm_fit(FM, data = dev, family = "lognormal", prior = "flat")
 
-packed <- lapply(fits, bpm_posterior, time = TIME)
-sapply(packed, function(m) m$family$link)
+weib5 <- bpm_posterior(weib, time = TIME)
+logn5 <- bpm_posterior(logn, time = TIME)
+c(weibull = weib5$family$link, lognormal = logn5$family$link)
 ```
 
-The packaged coefficients are on the scale of the corresponding link, so they
-are *not* comparable across rows — but the predicted risks are:
+`"exponential"` and `"loglogistic"` work in the same way. The packaged coefficients
+are on the scale of the corresponding link, so they are *not* comparable between
+distributions — but the predicted risks are:
 
 ```{r risks}
 nd <- head(new[c("age", "meno", "size", "grade3", "nodes", "hormon")], 4)
-round(sapply(packed, function(m) predict(m, nd)), 4)
+round(cbind(weibull = predict(weib5, nd), lognormal = predict(logn5, nd)), 4)
 ```
 
-Only the flat prior is available; the shrinkage priors are logistic-specific.
+Only the flat prior is available for now.
 
 ## Exponential is a special case worth knowing
 
@@ -88,8 +87,9 @@ For the exponential model `sigma` is fixed at 1, so the packaging Jacobian
 collapses to `-I` and the covariance passes through untouched. Two consequences:
 
 ```{r exponential}
-e1  <- bpm_posterior(fits$exponential, time = 365)
-e10 <- bpm_posterior(fits$exponential, time = 3650)
+expo <- bpm_fit(FM, data = dev, family = "exponential", prior = "flat")
+e1   <- bpm_posterior(expo, time = 365)
+e10  <- bpm_posterior(expo, time = 3650)
 
 all.equal(e1$vcov, e10$vcov)                       # covariance is horizon-free
 round(coef(e10)[1] - coef(e1)[1], 6); round(log(10), 6)  # intercept shifts by log(t2/t1)
@@ -101,9 +101,8 @@ horizon-invariant**:
 
 ```{r invariance}
 loc_e <- bpm_fit(FM, data = new, family = "exponential", prior = "flat")
-sapply(c(365, 1826, 3650), function(t)
-  bpm_check(bpm_posterior(fits$exponential, time = t),
-           bpm_likelihood(loc_e, time = t))$statistic)
+c(one_year  = bpm_check(e1,  bpm_likelihood(loc_e, time = 365))$statistic,
+  ten_years = bpm_check(e10, bpm_likelihood(loc_e, time = 3650))$statistic)
 ```
 
 A p-value-versus-horizon profile only becomes informative once the model has a
@@ -113,7 +112,7 @@ shape parameter.
 
 ```{r check}
 loc_w <- bpm_fit(FM, data = new, family = "weibull", prior = "flat")
-bpm_check(bpm_posterior(fits$weibull, time = TIME), bpm_likelihood(loc_w, time = TIME))
+bpm_check(weib5, bpm_likelihood(loc_w, time = TIME))
 ```
 
 As with any model class, the local side must be a likelihood rather than a
@@ -125,9 +124,8 @@ posterior, and the two cohorts must share the same design map.
 does not depend on the horizon:
 
 ```{r lp}
-round(coef(bpm_posterior(fits$weibull)), 4)
-all.equal(coef(bpm_posterior(fits$weibull)),
-          coef(bpm_posterior(fits$weibull, time = TIME))[-1])
+round(coef(bpm_posterior(weib)), 4)
+all.equal(coef(bpm_posterior(weib)), coef(weib5)[-1])
 ```
 
 ## Absorbing a model the package does not fit
@@ -139,12 +137,11 @@ brought in through `bpm()` directly, given its coefficients and covariance on
 the packaged scale:
 
 ```{r absorb}
-m <- bpm_posterior(fits$weibull, time = TIME)
-brought_in <- bpm(coef(m), m$vcov,
+brought_in <- bpm(coef(weib5), weib5$vcov,
                   formula = ~ age + meno + size + grade3 + nodes + hormon,
                   family = binomial("cloglog"),
                   xlevels = list(size = levels(dev$size)))
-all.equal(predict(brought_in, nd), predict(m, nd))
+all.equal(predict(brought_in, nd), predict(weib5, nd))
 ```
 
 The covariance must be on the packaged scale, including the baseline

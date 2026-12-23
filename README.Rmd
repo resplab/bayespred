@@ -20,8 +20,9 @@ knitr::opts_chunk$set(
 
 `bayespred` implements the pragmatic Bayesian workflow for clinical prediction
 modelling described in Sadatsafavi & Riley (2026). It fits logistic regression
-under a flat, Jeffreys, log-F, ridge or multivariate normal prior, and produces self-contained model objects whose
-`predict()` method requires only base R at deployment time.
+under a ridge (default), log-F, Jeffreys, flat or multivariate normal prior, and
+produces self-contained model objects whose `predict()` method requires only base R
+at deployment time.
 
 ## Installation
 
@@ -44,30 +45,27 @@ data(birthwt, package = "MASS")
 birthwt$race <- factor(birthwt$race, levels = 1:3,
                        labels = c("white", "black", "other"))
 
-# Fit under a log-F(2) prior (the default is "ridge")
+# The default prior is "ridge", which learns from the data how much to shrink.
+# For another, give its name: prior = "jeffreys", or prior = "log_f(2)"
 fit <- bpm_fit(low ~ age + lwt + race + smoke + ht + ui,
-              data = birthwt, family = "binomial", prior = bpm_prior("log_f", m = 2))
+               data = birthwt, family = "binomial")
+fit
 
 # New patient
 new_pt <- data.frame(age = 26, lwt = 130, race = "white",
                      smoke = 1, ht = 0, ui = 0)
 
-# The predict() by default returns the posterior mean (using an accurate quadrature method)
+# By default, predict() returns the posterior mean of the risk
 predict(fit, new_pt)
 
 # With 95% credible interval
 predict(fit, new_pt, interval = 0.95)
 
-# One can request the plug-in estimate (based on [penalised] maximum likelihood)
-predict(fit, new_pt, method="pe") # pe stand for plug-in estimate
-
-# Compare the priors that need no settings
-priors <- c("flat", "jeffreys", "log_f", "ridge")
-sapply(priors, function(p) {
-  predict(bpm_fit(low ~ age + lwt + race + smoke + ht + ui,
-                 data = birthwt, family = "binomial", prior = p), new_pt)
-})
+# The usual plug-in prediction, at the point estimate of the coefficients
+predict(fit, new_pt, method = "pe")
 ```
+
+See `?bpm_prior` for the priors and their settings.
 
 ## PM projection
 

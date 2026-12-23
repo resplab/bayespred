@@ -9,9 +9,9 @@
 
 `bayespred` implements the pragmatic Bayesian workflow for clinical
 prediction modelling described in Sadatsafavi & Riley (2026). It fits
-logistic regression under a flat, Jeffreys, log-F, ridge or multivariate
-normal prior, and produces self-contained model objects whose
-`predict()` method requires only base R at deployment time.
+logistic regression under a ridge (default), log-F, Jeffreys, flat or
+multivariate normal prior, and produces self-contained model objects
+whose `predict()` method requires only base R at deployment time.
 
 ## Installation
 
@@ -34,36 +34,46 @@ data(birthwt, package = "MASS")
 birthwt$race <- factor(birthwt$race, levels = 1:3,
                        labels = c("white", "black", "other"))
 
-# Fit under a log-F(2) prior (the default is "ridge")
+# The default prior is "ridge", which learns from the data how much to shrink.
+# For another, give its name: prior = "jeffreys", or prior = "log_f(2)"
 fit <- bpm_fit(low ~ age + lwt + race + smoke + ht + ui,
-              data = birthwt, family = "binomial", prior = bpm_prior("log_f", m = 2))
+               data = birthwt, family = "binomial")
+fit
+#> Bayesian Prediction Model (bpm_fit)
+#> 
+#> Call:
+#> bpm_fit(formula = low ~ age + lwt + race + smoke + ht + ui, data = birthwt, 
+#>     family = "binomial")
+#> 
+#> Prior: Bayesian Ridge (mgcv REML) 
+#> Fit method: mgcv_ridge 
+#> n = 189 observations, 59 events (31.2%)
+#> 
+#> Coefficients:
+#> (Intercept)         age         lwt   raceblack   raceother       smoke 
+#>      0.3013     -0.0207     -0.0115      0.8339      0.5682      0.7125 
+#>          ht          ui 
+#>      1.3803      0.7335
 
 # New patient
 new_pt <- data.frame(age = 26, lwt = 130, race = "white",
                      smoke = 1, ht = 0, ui = 0)
 
-# The predict() by default returns the posterior mean (using an accurate quadrature method)
+# By default, predict() returns the posterior mean of the risk
 predict(fit, new_pt)
-#> [1] 0.2609625
+#> [1] 0.2691777
 
 # With 95% credible interval
 predict(fit, new_pt, interval = 0.95)
 #>         fit       lwr       upr     se.fit
-#> 1 0.2609625 0.1589037 0.3869806 0.05872098
+#> 1 0.2691777 0.1692211 0.3904904 0.05699005
 
-# One can request the plug-in estimate (based on [penalised] maximum likelihood)
-predict(fit, new_pt, method="pe") # pe stand for plug-in estimate
-#> [1] 0.2566956
-
-# Compare the priors that need no settings
-priors <- c("flat", "jeffreys", "log_f", "ridge")
-sapply(priors, function(p) {
-  predict(bpm_fit(low ~ age + lwt + race + smoke + ht + ui,
-                 data = birthwt, family = "binomial", prior = p), new_pt)
-})
-#>      flat  jeffreys     log_f     ridge 
-#> 0.2493921 0.2581651 0.2609625 0.2691777
+# The usual plug-in prediction, at the point estimate of the coefficients
+predict(fit, new_pt, method = "pe")
+#> [1] 0.2653773
 ```
+
+See `?bpm_prior` for the priors and their settings.
 
 ## PM projection
 
@@ -79,32 +89,31 @@ dataset).
 proj <- bpm_project(fit)
 coef(proj)
 #> (Intercept)         age         lwt   raceblack   raceother       smoke 
-#>  0.44166694 -0.01964942 -0.01408264  1.04757038  0.73220886  0.87796693 
+#>  0.22522275 -0.01948433 -0.01065574  0.80803305  0.54476118  0.68474091 
 #>          ht          ui 
-#>  1.46541491  0.77642055
+#>  1.31549007  0.71658618
 predict(proj, new_pt)
-#> [1] 0.2646391
+#> [1] 0.2725199
 
 # Custom projection: reduce to key predictors
 proj_simple <- bpm_project(fit, formula = ~ lwt + smoke + ht, data = birthwt)
 coef(proj_simple)
 #> (Intercept)         lwt       smoke          ht 
-#>  0.89934145 -0.01592837  0.61634742  1.45267647
+#>  0.51885451 -0.01243261  0.50920404  1.30619272
 predict(proj_simple, new_pt)
-#> [1] 0.3647052
+#> [1] 0.3570525
 
 # Linear probability model — useful for nomograms
 proj_linear <- bpm_project(fit, family = gaussian(link = "identity"))
 #> Warning in .kl_bits(pm, q_fitted): NaNs produced
-#> Warning in .kl_bits(p, m): NaNs produced
 #> Warning in .kl_bits(q, m): NaNs produced
-#> Warning: 5 observation(s) produced non-finite divergence values (projected
+#> Warning: 1 observation(s) produced non-finite divergence values (projected
 #> probabilities outside (0, 1)); set to NA.
 coef(proj_linear)
 #>  (Intercept)          age          lwt    raceblack    raceother        smoke 
-#>  0.525533260 -0.002728914 -0.002519028  0.194795287  0.130626182  0.164639873 
+#>  0.497928937 -0.003124828 -0.002001280  0.155735990  0.101724157  0.133672728 
 #>           ht           ui 
-#>  0.300494477  0.168657474
+#>  0.281501720  0.159168284
 ```
 
 The object returned by `bpm_project()` is fully self-contained and
@@ -121,7 +130,7 @@ post <- bpm_posterior(fit)     # bpm object: MAP + posterior covariance + link
 
 # predict() works directly on the bpm object for a new patient
 predict(post, new_pt)
-#> [1] 0.2609625
+#> [1] 0.2691777
 ```
 
 ## Reference

@@ -65,8 +65,8 @@ fit <- bpm_fit(FM, data = dev, family = "cox", prior = "flat")
 fit
 ```
 
-There is no intercept and no `$posterior` yet. Only the flat prior is available for
-Cox: the log-F and Jeffreys priors are logistic-specific.
+There is no intercept and no `$posterior` yet. The other priors are not yet available
+for survival models.
 
 ## Packaging at a horizon
 
@@ -76,7 +76,8 @@ horizons as wanted without refitting:
 ```{r package}
 m5 <- bpm_posterior(fit, time = TIME)
 round(coef(m5), 4)
-c(H0_5y = m5$H0, link = m5$family$link)
+m5$H0             # cumulative baseline hazard at five years
+m5$family$link
 ```
 
 The first coefficient is named `"(Intercept)"` so the object behaves like any
@@ -99,7 +100,8 @@ round(predict(m5, nd, interval = 0.95), 4)
 Only the intercept moves with the horizon; the log hazard ratios do not:
 
 ```{r horizons}
-sapply(c(730, 1826, 2555), function(t) round(coef(bpm_posterior(fit, time = t)), 3))
+m2 <- bpm_posterior(fit, time = 730)
+round(rbind(two_years = coef(m2), five_years = coef(m5)), 3)
 ```
 
 ## Without a horizon
@@ -150,6 +152,6 @@ p-value across horizons is the signature:
 
 ```{r profile}
 loc <- bpm_fit(FM, data = new, family = "cox", prior = "flat")
-sapply(c(730, 1096, 1461, 1826), function(t)
-  round(bpm_check(bpm_posterior(fit, time = t), bpm_likelihood(loc, time = t))$p.value, 4))
+c(two_years  = bpm_check(m2, bpm_likelihood(loc, time = 730))$p.value,
+  five_years = bpm_check(m5, bpm_likelihood(loc, time = TIME))$p.value)
 ```

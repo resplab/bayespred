@@ -39,7 +39,8 @@ d <- data.frame(
 )
 # Centre the continuous predictors so the intercept is the log-odds for an
 # average patient rather than an extrapolation to age 0.
-for (v in c("X1", "X5", "X6", "X7")) d[[v]] <- d[[v]] - mean(d[[v]])
+d <- transform(d, X1 = X1 - mean(X1), X5 = X5 - mean(X5),
+               X6 = X6 - mean(X6), X7 = X7 - mean(X7))
 
 FM  <- Y ~ X1 + X2 + X3 + X4 + X5 + X6 + X7
 dev <- d[!d$us, ]   # non-US regions develop the model
@@ -58,19 +59,18 @@ fit <- bpm_fit(FM, data = dev, family = "binomial", prior = "log_f")
 fit
 ```
 
-Priors are made with `bpm_prior()`, or given as a string:
+The default prior is `"ridge"`, whose strength is learned from the data. The others
+are `"log_f"`, `"jeffreys"`, `"flat"` (no shrinkage) and `"mvnormal"` (a full prior
+distribution, for example from an earlier model). Give the name, or the name with its
+settings: `prior = "log_f(5)"` is short for
 
 ```{r priors}
-sapply(c("flat", "jeffreys", "log_f", "ridge"),
-       function(p) coef(bpm_fit(FM, data = dev, family = "binomial",
-                               prior = p))[["X1"]])
-identical(coef(bpm_fit(FM, data = dev, family = "binomial", prior = "log_f(5)")),
-          coef(bpm_fit(FM, data = dev, family = "binomial",
-                       prior = bpm_prior("log_f", m = 5))))
+fit5 <- bpm_fit(FM, data = dev, family = "binomial",
+                prior = bpm_prior("log_f", m = 5))
+round(coef(fit5), 4)
 ```
 
-A name alone takes the default settings: `"log_f"` means `m = 2`. The default prior
-is `"ridge"`, whose strength is learned from the data.
+`"log_f"` alone means `m = 2`. See `?bpm_prior`.
 
 ## The deployable object
 
@@ -147,6 +147,6 @@ predictions as closely as possible — useful when the deployed model must be
 smaller than the developed one.
 
 ```{r project}
-proj <- bpm_project(fit, type = "pm", formula = Y ~ X1 + X5, data = dev)
+proj <- bpm_project(fit, formula = ~ X1 + X5, data = dev)
 round(coef(proj), 4)
 ```
