@@ -9,7 +9,7 @@
 #' be extracted with [bpm_posterior()]. Both `bpm_fit` and `bpm` objects accept
 #' [predict()]; the latter always requires `newdata`.
 #'
-#' @param formula A model formula (same syntax as [stats::glm()]).
+#' @param formula A model formula, as in [stats::glm()] but without `offset()`.
 #' @param data A data frame containing the variables in `formula`.
 #' @param family Required, and the single axis naming the model. Either the
 #'   string `"binomial"` (equivalently `binomial(link = "logit")`) for a binary
@@ -18,8 +18,8 @@
 #'   response type, so a mismatch is an error rather than a silent default.
 #'   The survival families are experimental and currently accept only the flat
 #'   prior.
-#' @param prior A prior from [bpm_prior()], such as `"log_f"`, or
-#'   the name of one, such as `"jeffreys"`, to use its default settings. The
+#' @param prior A prior from [bpm_prior()], such as
+#'   `bpm_prior("log_f", m = 2)`, or a string, such as `"jeffreys"` or `"log_f(2)"`. The
 #'   default is the Bayesian ridge prior, whose
 #'   strength is estimated from the data and does not depend on the scale of
 #'   the predictors. The survival families currently require `prior = "flat"`.
@@ -32,7 +32,8 @@
 #'   For `"cox"` the posterior is packaged at each horizon now and stored on the
 #'   fit; it is required when `model = FALSE`. Parametric families need no data
 #'   to package any horizon, so for them `time` is only validated.
-#' @param ... Currently unused.
+#' @param ... Passed to `survival::coxph()` or `survival::survreg()` for a survival
+#'   family. An error for a binary outcome.
 #'
 #' @return An object of class `"bpm_fit"` with components:
 #' \describe{
@@ -84,10 +85,16 @@ bpm_fit <- function(formula, data, family,
                        collapse = ", "), " for a Surv() response.",
          call. = FALSE)
 
+  if (!is.logical(model) || length(model) != 1L || is.na(model))
+    stop("`model` must be TRUE or FALSE. The settings of a prior go in ",
+         "bpm_prior(), e.g. prior = bpm_prior(\"log_f\", m = 5).", call. = FALSE)
+
   prior <- .as_prior(prior)
 
   mf        <- model.frame(formula, data = data, na.action = na.omit)
   y         <- model.response(mf)
+  if (!is.null(stats::model.offset(mf)))
+    stop("bpm_fit() does not support an offset().", call. = FALSE)
 
   fam <- .resolve_family(family, y)
   if (!is.null(time)) time <- .check_horizons(time)
@@ -97,6 +104,7 @@ bpm_fit <- function(formula, data, family,
     return(.bpm_fit_survreg(formula, data, prior, model, cl, fam$dist, ...))
   if (!is.null(time))
     stop("`time` applies only to survival fits.", call. = FALSE)
+  .no_dots(..., .fn = "bpm_fit")
   family <- fam$family
   y      <- .as_binary01(y)
 

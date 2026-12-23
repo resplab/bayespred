@@ -276,7 +276,7 @@ bpm_likelihood.bpm <- function(object, prior, ...) {
     D <- prior$precision[nm, nm, drop = FALSE]
     g <- as.vector(D %*% (b - prior$mean[nm]))
   } else {
-    stop("A ", class(prior)[1L], " prior cannot be removed from the fitted ",
+    stop("The \"", prior$type, "\" prior cannot be removed from the fitted ",
          "model alone; use bpm_likelihood() on the bpm_fit, where the data are.",
          call. = FALSE)
   }
@@ -295,7 +295,7 @@ bpm_likelihood.bpm <- function(object, prior, ...) {
 #' @rdname bpm_posterior
 #' @export
 bpm_posterior.bpm_fit <- function(object, time = NULL, ...) {
-  .no_dots(..., .fn = "bpm_posterior")
+  .no_dots(..., .fn = "bpm_posterior", .hint = " Did you mean `time`?")
   # No horizon: the coefficient vector on its own is a legitimate summary, but
   # it carries no baseline, so it can only produce a linear predictor.
   if (.is_cox(object))

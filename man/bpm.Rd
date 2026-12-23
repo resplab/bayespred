@@ -26,7 +26,8 @@ dimnames they must agree with \code{names(coefficients)}.}
 \item{formula}{One-sided or two-sided model formula, used to derive \code{terms}.
 Optional; see Details.}
 
-\item{family}{A family object. Only \code{binomial(link = "logit")} is supported.}
+\item{family}{\code{binomial()} with a logit, cloglog or probit link; or \code{NULL} for
+coefficients without an absolute risk.}
 
 \item{contrasts}{Optional named list of contrasts, as stored on a fitted
 model. Needed only if \code{formula} contains factors.}

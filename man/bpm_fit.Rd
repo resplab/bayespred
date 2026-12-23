@@ -15,7 +15,7 @@ bpm_fit(
 )
 }
 \arguments{
-\item{formula}{A model formula (same syntax as \code{\link[stats:glm]{stats::glm()}}).}
+\item{formula}{A model formula, as in \code{\link[stats:glm]{stats::glm()}} but without \code{offset()}.}
 
 \item{data}{A data frame containing the variables in \code{formula}.}
 
@@ -27,8 +27,8 @@ response type, so a mismatch is an error rather than a silent default.
 The survival families are experimental and currently accept only the flat
 prior.}
 
-\item{prior}{A prior from \code{\link[=bpm_prior]{bpm_prior()}}, such as \code{"log_f"}, or
-the name of one, such as \code{"jeffreys"}, to use its default settings. The
+\item{prior}{A prior from \code{\link[=bpm_prior]{bpm_prior()}}, such as
+\code{bpm_prior("log_f", m = 2)}, or a string, such as \code{"jeffreys"} or \code{"log_f(2)"}. The
 default is the Bayesian ridge prior, whose
 strength is estimated from the data and does not depend on the scale of
 the predictors. The survival families currently require \code{prior = "flat"}.}
@@ -44,7 +44,8 @@ For \code{"cox"} the posterior is packaged at each horizon now and stored on the
 fit; it is required when \code{model = FALSE}. Parametric families need no data
 to package any horizon, so for them \code{time} is only validated.}
 
-\item{...}{Currently unused.}
+\item{...}{Passed to \code{survival::coxph()} or \code{survival::survreg()} for a survival
+family. An error for a binary outcome.}
 }
 \value{
 An object of class \code{"bpm_fit"} with components:

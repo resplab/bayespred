@@ -15,8 +15,8 @@
 \code{x}, invisibly.
 }
 \description{
-Shows the family/link, a coefficient table with posterior standard errors,
-and a note that the full covariance matrix is available via \code{summary()}.
+Shows the family/link, the coefficients and their posterior covariance matrix.
+\code{summary()} gives a table with standard errors.
 }
 \examples{
 set.seed(1)

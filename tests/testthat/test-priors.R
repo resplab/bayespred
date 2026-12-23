@@ -33,6 +33,41 @@ test_that("a name alone gives the default settings", {
   expect_equal(bpm_prior("log_f", 5), bpm_prior("log_f", m = 5))
 })
 
+test_that("a string can carry numeric settings", {
+  five <- bpm_prior("log_f", m = 5)
+  for (s in c("log_f(5)", "log_f(m = 5)", " log_f( m=5.0 ) ", "log_f(5L)"))
+    expect_equal(.as_prior(s), five)
+  expect_equal(.as_prior("log_f(0.5)")$m, 0.5)
+  expect_equal(.as_prior("log_f()"), bpm_prior("log_f"))
+  expect_equal(.as_prior("ridge()"), bpm_prior("ridge"))
+  expect_equal(bpm_prior("log_f(5)"), five)
+  a <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = "log_f(5)")
+  b <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = five)
+  expect_equal(coef(a), coef(b)); expect_equal(vcov(a), vcov(b))
+})
+
+test_that("a string is never run as code", {
+  hit <- FALSE
+  f <- function() { hit <<- TRUE; 2 }
+  expect_error(.as_prior("log_f(f())"), "plain numbers")
+  expect_error(.as_prior("f()"), "Unknown prior")
+  expect_false(hit)
+  for (s in c("log_f(m)", "log_f(1/2)", "log_f(NA)", "log_f(TRUE)",
+              "log_f('2')", "log_f(, 2)", "log_f(--2)", "mvnormal(b, V)"))
+    expect_error(.as_prior(s), "plain numbers", info = s)
+  for (s in c("log_f(2", "log_f(2))", "log_f(2); 1", "(log_f)(2)", "bayespred::log_f(2)",
+              "lasso(1)", "()", "(2)"))
+    expect_error(.as_prior(s), "Unknown prior", info = s)
+  expect_error(.as_prior("log_f(-1)"), "positive")
+  expect_error(.as_prior("log_f(0)"), "positive")
+  expect_error(.as_prior("log_f(Inf)"), "positive")
+  expect_error(bpm_prior("log_f", m = Inf), "positive")
+  expect_error(.as_prior("log_f(k = 2)"), "takes only `m`")
+  expect_error(.as_prior("log_f(2, 3)"), "takes only `m`")
+  expect_error(.as_prior("flat(2)"), "takes no settings")
+  expect_error(bpm_prior("log_f(2)", m = 3), "not both")
+})
+
 test_that("wrong names and settings are refused", {
   expect_error(bpm_prior(), "Name the prior")
   expect_error(bpm_prior("lasso"), "Unknown prior \"lasso\". Choose from \"ridge\"", fixed = TRUE)

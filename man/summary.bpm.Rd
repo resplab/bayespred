@@ -17,7 +17,7 @@ An object of class \code{"summary.bpm"} with elements \code{family},
 }
 \description{
 Returns a structured summary of the \code{bpm} object for programmatic access.
-Printing produces the same output as \code{\link[=print.bpm]{print.bpm()}}.
+Printing also shows the standard errors, unlike \code{\link[=print.bpm]{print.bpm()}}.
 }
 \examples{
 set.seed(1)

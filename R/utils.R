@@ -50,7 +50,7 @@ NULL
 # a stale argument name is absorbed silently: bpm_posterior(fit, tau = 365) would
 # return the coefficients-only object exactly as if no horizon had been given,
 # and the compatibility test downstream would run happily with one fewer df.
-.no_dots <- function(..., .fn) {
+.no_dots <- function(..., .fn, .hint = "") {
   d <- list(...)
   if (!length(d)) return(invisible(NULL))
   nm <- names(d)
@@ -58,7 +58,7 @@ NULL
   lab <- ifelse(nzchar(nm), nm, "<unnamed>")
   stop("Unused argument", if (length(d) > 1L) "s" else "", " passed to ",
        .fn, "(): ", paste(lab, collapse = ", "),
-       ". Did you mean `time`?", call. = FALSE)
+       ".", .hint, call. = FALSE)
 }
 
 # A formula or terms object keeps the environment it was created in, and saving

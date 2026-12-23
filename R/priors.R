@@ -10,8 +10,9 @@
 #' | `"flat"` | | none: maximum likelihood |
 #' | `"mvnormal"` | `mean`, `cov` | multivariate normal on all coefficients |
 #'
-#' Where no settings are needed, the name alone can be given to [bpm_fit()], as in
-#' `prior = "ridge"`; for `"log_f"` that means `m = 2`.
+#' [bpm_fit()] also takes the prior as a string: the name alone, as in
+#' `prior = "ridge"`, or with settings that are plain numbers, as in
+#' `prior = "log_f(5)"` or `"log_f(m = 5)"`. `"log_f"` alone means `m = 2`.
 #'
 #' @section Ridge:
 #' A single ridge (L2) penalty on all slopes, estimated by REML with `mgcv::gam()`.
@@ -51,6 +52,7 @@
 #' d <- data.frame(x = rnorm(300))
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.5 * d$x))
 #' coef(bpm_fit(y ~ x, data = d, family = "binomial", prior = bpm_prior("log_f", m = 5)))
+#' coef(bpm_fit(y ~ x, data = d, family = "binomial", prior = "log_f(5)"))   # the same
 #' coef(bpm_fit(y ~ x, data = d, family = "binomial", prior = "ridge"))
 #'
 #' pr  <- bpm_prior("mvnormal", mean = c("(Intercept)" = -1, x = 0.4),
@@ -61,17 +63,49 @@
 bpm_prior <- function(type, ...) {
   if (missing(type) || !is.character(type) || length(type) != 1L || is.na(type))
     stop("Name the prior, e.g. bpm_prior(\"ridge\"). ", .prior_choices(), call. = FALSE)
+  if (grepl("(", type, fixed = TRUE)) {            # "log_f(2)"
+    if (...length())
+      stop("Give the settings either in the string or as arguments, not both.",
+           call. = FALSE)
+    p <- .parse_prior(type)
+    return(.make_prior(p$type, p$settings))
+  }
+  .make_prior(trimws(type), list(...))
+}
+
+.make_prior <- function(type, settings) {
   make <- .PRIORS[[type]]
   if (is.null(make))
     stop("Unknown prior \"", type, "\". ", .prior_choices(), call. = FALSE)
   takes <- names(formals(make))
-  given <- names(list(...))
+  given <- names(settings)
   bad   <- setdiff(given[nzchar(given)], takes)
-  if (length(bad) || ...length() > length(takes))
+  if (length(bad) || length(settings) > length(takes))
     stop("The \"", type, "\" prior takes ", if (length(takes))
       paste0("only ", paste0("`", takes, "`", collapse = " and ")) else "no settings",
       ".", call. = FALSE)
-  make(...)
+  do.call(make, settings)
+}
+
+# Read a prior written as a call, such as "log_f(m = 2)". It is parsed but never
+# evaluated, so only a known name and plain numbers get through.
+.parse_prior <- function(s) {
+  e <- tryCatch(str2lang(s), error = function(err) NULL)
+  if (!is.call(e) || !is.name(e[[1L]]) || !as.character(e[[1L]]) %in% names(.PRIORS))
+    stop("Unknown prior \"", s, "\". ", .prior_choices(), call. = FALSE)
+  type <- as.character(e[[1L]])
+  number <- function(i) {
+    a <- e[[i]]
+    sign <- if (is.call(a) && length(a) == 2L) as.character(a[[1L]]) else ""
+    if (sign %in% c("-", "+")) a <- a[[2L]]
+    if (!is.numeric(a)) stop("not a number")
+    if (sign == "-") -a else a
+  }
+  settings <- tryCatch(lapply(seq_along(e)[-1L], number), error = function(err)
+    stop("In \"", s, "\", settings must be plain numbers. For anything else use ",
+         "bpm_prior(\"", type, "\", ...).", call. = FALSE))
+  names(settings) <- names(e)[-1L]
+  list(type = type, settings = settings)
 }
 
 .prior_flat <- function()
@@ -81,7 +115,7 @@ bpm_prior <- function(type, ...) {
   structure(list(type = "jeffreys"), class = c("prior_jeffreys", "bpm_prior"))
 
 .prior_log_f <- function(m = 2) {
-  if (!is.numeric(m) || length(m) != 1L || is.na(m) || m <= 0)
+  if (!is.numeric(m) || length(m) != 1L || !is.finite(m) || m <= 0)
     stop("`m` must be a single positive number.", call. = FALSE)
   structure(list(type = "log_f", m = m), class = c("prior_logf", "bpm_prior"))
 }
@@ -116,7 +150,7 @@ bpm_prior <- function(type, ...) {
     stop("Row and column names of `cov` must equal `names(mean)`, in the ",
          "same order.", call. = FALSE)
   if (any(!is.finite(cov)) ||
-      max(abs(cov - t(cov))) > 1e-8 * max(1, max(abs(cov))))
+      max(abs(cov - t(cov))) > 1e-8 * max(abs(cov)))
     stop("`cov` must be finite and symmetric.", call. = FALSE)
   cov <- (cov + t(cov)) / 2
   dimnames(cov) <- list(nm, nm)
@@ -136,7 +170,7 @@ bpm_prior <- function(type, ...) {
 .prior_choices <- function()
   paste0("Choose from ", paste0("\"", names(.PRIORS), "\"", collapse = ", "), ".")
 
-# A prior given by name alone, as in prior = "ridge".
+# A prior given as a string, as in prior = "ridge" or "log_f(2)".
 .as_prior <- function(prior) {
   if (inherits(prior, "bpm_prior")) return(prior)
   if (is.character(prior) && length(prior) == 1L) return(bpm_prior(prior))

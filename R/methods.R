@@ -2,8 +2,8 @@
 
 #' Print a bpm posterior object
 #'
-#' Shows the family/link, a coefficient table with posterior standard errors,
-#' and a note that the full covariance matrix is available via `summary()`.
+#' Shows the family/link, the coefficients and their posterior covariance matrix.
+#' `summary()` gives a table with standard errors.
 #'
 #' @param x A `bpm` object.
 #' @param ... Ignored.
@@ -49,7 +49,7 @@ print.bpm_lp <- function(x, ...) {
 #' Summarise a bpm posterior object
 #'
 #' Returns a structured summary of the `bpm` object for programmatic access.
-#' Printing produces the same output as [print.bpm()].
+#' Printing also shows the standard errors, unlike [print.bpm()].
 #'
 #' @param object A `bpm` object.
 #' @param ... Ignored.

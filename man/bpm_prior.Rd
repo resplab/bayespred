@@ -28,8 +28,9 @@ Names the prior for a \code{\link[=bpm_fit]{bpm_fit()}}, with its settings.
 }
 
 
-Where no settings are needed, the name alone can be given to \code{\link[=bpm_fit]{bpm_fit()}}, as in
-\code{prior = "ridge"}; for \code{"log_f"} that means \code{m = 2}.
+\code{\link[=bpm_fit]{bpm_fit()}} also takes the prior as a string: the name alone, as in
+\code{prior = "ridge"}, or with settings that are plain numbers, as in
+\code{prior = "log_f(5)"} or \code{"log_f(m = 5)"}. \code{"log_f"} alone means \code{m = 2}.
 }
 \section{Ridge}{
 
@@ -73,6 +74,7 @@ set.seed(1)
 d <- data.frame(x = rnorm(300))
 d$y <- rbinom(300, 1, plogis(-1 + 0.5 * d$x))
 coef(bpm_fit(y ~ x, data = d, family = "binomial", prior = bpm_prior("log_f", m = 5)))
+coef(bpm_fit(y ~ x, data = d, family = "binomial", prior = "log_f(5)"))   # the same
 coef(bpm_fit(y ~ x, data = d, family = "binomial", prior = "ridge"))
 
 pr  <- bpm_prior("mvnormal", mean = c("(Intercept)" = -1, x = 0.4),

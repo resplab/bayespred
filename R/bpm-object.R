@@ -19,7 +19,8 @@
 #'   dimnames they must agree with `names(coefficients)`.
 #' @param formula One-sided or two-sided model formula, used to derive `terms`.
 #'   Optional; see Details.
-#' @param family A family object. Only `binomial(link = "logit")` is supported.
+#' @param family `binomial()` with a logit, cloglog or probit link; or `NULL` for
+#'   coefficients without an absolute risk.
 #' @param contrasts Optional named list of contrasts, as stored on a fitted
 #'   model. Needed only if `formula` contains factors.
 #' @param xlevels Optional named list of factor levels, as stored on a fitted

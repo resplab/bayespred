@@ -11,7 +11,8 @@
   * Priors are made with `bpm_prior()`: `flat()`, `jeffreys()`, `log_f(m = 2)` and
     `bridge()` are now `bpm_prior("flat")`, `bpm_prior("jeffreys")`,
     `bpm_prior("log_f", m = 2)` and `bpm_prior("ridge")`.
-  * `bpm_fit()` now requires `family`; priors can also be given as strings.
+  * `bpm_fit()` now requires `family`; priors can also be given as strings,
+    such as `"ridge"` or `"log_f(2)"`.
   * The default prior is now `"ridge"` (was log-F with `m = 2`): its
     strength is learned from the data, it does not depend on the scale of
     the predictors, and it extends to other model families.
@@ -27,6 +28,11 @@
 * Fix: predictions from `bpm_project()` with a spline, `poly()` or `scale()` in
   its `formula` depended on who else was in the new data. Self-projection was
   not affected.
+* Fix: the ridge prior gave wrong coefficients for a formula without an
+  intercept.
+* `bpm_fit()` now stops where it silently ignored what it was given: an `offset()`
+  in the formula, and unknown arguments such as `weights`. Collinear predictors
+  under the flat and Jeffreys priors give a clear error.
 * Fix: `print()` no longer shows "Prior: Prior:", and `bpm_project()` objects
   show the user's call.
 

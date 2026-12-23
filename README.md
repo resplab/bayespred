@@ -9,8 +9,8 @@
 
 `bayespred` implements the pragmatic Bayesian workflow for clinical
 prediction modelling described in Sadatsafavi & Riley (2026). It fits
-logistic regression under four shrinkage priors (flat, Jeffreys, log-F,
-and Gaussian) and produces self-contained model objects whose
+logistic regression under a flat, Jeffreys, log-F, ridge or multivariate
+normal prior, and produces self-contained model objects whose
 `predict()` method requires only base R at deployment time.
 
 ## Installation
@@ -55,7 +55,7 @@ predict(fit, new_pt, interval = 0.95)
 predict(fit, new_pt, method="pe") # pe stand for plug-in estimate
 #> [1] 0.2566956
 
-# Compare all four priors
+# Compare the priors that need no settings
 priors <- c("flat", "jeffreys", "log_f", "ridge")
 sapply(priors, function(p) {
   predict(bpm_fit(low ~ age + lwt + race + smoke + ht + ui,

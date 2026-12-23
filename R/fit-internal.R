@@ -1,5 +1,5 @@
 # Internal per-prior fit functions.
-# Each accepts the design matrix X (with intercept column), binary response y,
+# Each accepts the design matrix X (with or without an intercept column), binary response y,
 # and family object; returns list(coefficients, vcov, fit_method, converged).
 # vcov is on the original (unstandardised) predictor scale.
 
@@ -13,7 +13,17 @@
   V
 }
 
+.check_collinear <- function(X) {
+  q <- qr(X)
+  if (q$rank < ncol(X))
+    stop("The predictors are collinear: ",
+         paste(colnames(X)[q$pivot[-seq_len(q$rank)]], collapse = ", "),
+         " can be worked out from the others. Remove it, or use a prior that ",
+         "shrinks, such as \"ridge\".", call. = FALSE)
+}
+
 .fit_flat <- function(X, y, family) {
+  .check_collinear(X)
   fit <- glm.fit(X, y, family = family)
   list(
     coefficients = fit$coefficients,
@@ -24,6 +34,7 @@
 }
 
 .fit_jeffreys <- function(X, y, family) {
+  .check_collinear(X)
   fit <- brglm2::brglm_fit(X, y, family = family,
                            control = brglm2::brglmControl(type = "AS_mean"))
   list(
@@ -85,20 +96,24 @@
 }
 
 .fit_ridge <- function(X, y, family) {
-  Xs_raw <- X[, -1L, drop = FALSE]
+  int    <- colnames(X) == "(Intercept)"
+  Xs_raw <- X[, !int, drop = FALSE]
 
   if (ncol(Xs_raw) == 0L)
     return(.fit_flat(X, y, family))   # intercept-only: ridge collapses to flat
 
-  Xs  <- scale(Xs_raw)
-  ctr <- attr(Xs, "scaled:center")
-  scl <- attr(Xs, "scaled:scale")
+  if (ncol(X) == 1L)                 # mgcv cannot fit a single column
+    stop("The ridge prior needs an intercept or more than one predictor. Use ",
+         "another prior, such as \"log_f\".", call. = FALSE)
+
+  # Without an intercept to absorb it, centring would change the model
+  ctr <- if (any(int)) colMeans(Xs_raw) else 0 * Xs_raw[1L, ]
+  names(ctr) <- colnames(Xs_raw)
+  scl <- apply(Xs_raw, 2L, stats::sd)
+  Xs  <- scale(Xs_raw, center = ctr, scale = scl)
 
   if (any(scl == 0))
     stop("Bayesian Ridge requires all predictors to have non-zero variance.")
-
-  mus <- c(0, ctr)
-  sds <- c(1, scl)
 
   p        <- ncol(Xs)
   S        <- diag(p)
@@ -106,7 +121,7 @@
 
   dat <- data.frame(y = y, Xs = I(Xs))
   fit <- mgcv::gam(
-    y ~ Xs,
+    if (any(int)) y ~ Xs else y ~ Xs - 1,
     data    = dat,
     family  = family,
     method  = "REML",
@@ -117,15 +132,15 @@
   V_z    <- vcov(fit, unconditional = TRUE)
 
   # Transform from standardised to original scale via delta method.
-  # beta[1]   = beta_z[1] - sum_j (center_j / scale_j) * beta_z[j+1]
-  # beta[j+1] = beta_z[j+1] / scale_j
-  D          <- diag(1 / sds)
-  D[1L, -1L] <- -mus[-1L] / sds[-1L]
+  # intercept = beta_z[1] - sum_j (center_j / scale_j) * beta_z[j+1]
+  # slope_j   = beta_z[j+1] / scale_j
+  D <- diag(1 / scl, nrow = length(scl))
+  if (any(int)) D <- rbind(c(1, -ctr / scl), cbind(0, D))
 
   beta <- as.numeric(D %*% beta_z)
   V    <- D %*% V_z %*% t(D)
 
-  nms         <- colnames(X)
+  nms         <- c(colnames(X)[int], colnames(Xs_raw))
   names(beta) <- nms
   dimnames(V) <- list(nms, nms)
 
@@ -135,7 +150,7 @@
   # (precision 0). Lets the same prior be reused elsewhere (e.g. a pooled model).
   sp <- unname(fit$sp)
   prior_fitted <- list(type = "ridge", lambda = sp, center = ctr, scale = scl,
-                       precision = stats::setNames(c(0, sp * scl^2), nms))
+                       precision = stats::setNames(c(0[any(int)], sp * scl^2), nms))
 
   list(
     coefficients = beta,

@@ -58,22 +58,19 @@ fit <- bpm_fit(FM, data = dev, family = "binomial", prior = "log_f")
 fit
 ```
 
-Priors are made with `bpm_prior()`. Where no settings are needed, the name alone
-will do:
+Priors are made with `bpm_prior()`, or given as a string:
 
 ```{r priors}
 sapply(c("flat", "jeffreys", "log_f", "ridge"),
        function(p) coef(bpm_fit(FM, data = dev, family = "binomial",
                                prior = p))[["X1"]])
-identical(coef(bpm_fit(FM, data = dev, family = "binomial", prior = "log_f")),
+identical(coef(bpm_fit(FM, data = dev, family = "binomial", prior = "log_f(5)")),
           coef(bpm_fit(FM, data = dev, family = "binomial",
-                       prior = "log_f")))
+                       prior = bpm_prior("log_f", m = 5))))
 ```
 
-Strings take the constructor defaults, so use the constructor when you need an
-argument, as in `bpm_prior("log_f", m = 5)`. The Bayesian ridge prior is `bpm_prior("ridge")`
-(string `"ridge"` or `"ridge"`); it is not called `ridge()` because
-**survival** exports a function of that name.
+A name alone takes the default settings: `"log_f"` means `m = 2`. The default prior
+is `"ridge"`, whose strength is learned from the data.
 
 ## The deployable object
 

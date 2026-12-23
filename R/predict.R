@@ -257,7 +257,7 @@ predict.bpm_fit <- function(object, newdata,
   if (identical(method, "pm_proj"))
     stop(
       '`method = "pm_proj"` is no longer available on bpm_fit objects. ',
-      "Use `predict(bpm_proj_pm(fit), newdata)` instead.",
+      "Use `predict(bpm_project(fit), newdata)` instead.",
       call. = FALSE
     )
 
