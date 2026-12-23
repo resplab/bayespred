@@ -23,6 +23,9 @@
 * Fix: predictions with a predictor stored as text (rather than a factor)
   could be wrong, or fail for a single patient. Its categories are now kept
   with the model, and an unseen category is an error.
+* Fix: predictions from `bpm_project()` with a spline, `poly()` or `scale()` in
+  its `formula` depended on who else was in the new data. Self-projection was
+  not affected.
 * Fix: `print()` no longer shows "Prior: Prior:", and `bpm_project()` objects
   show the user's call.
 

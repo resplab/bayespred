@@ -167,6 +167,9 @@ bpm_project <- function(object, type = c("pm", "full"),
     if (length(formula) == 3L) formula <- formula[-2L]
     proj_terms     <- terms(formula, data = data)
     mf_proj        <- model.frame(proj_terms, data)
+    # These terms remember spline knots and the like; without them predict() would
+    # work them out again from the new data.
+    proj_terms     <- attr(mf_proj, "terms")
     X_proj         <- model.matrix(proj_terms, mf_proj)
     proj_contrasts <- attr(X_proj, "contrasts")
     proj_xlevels   <- .get_xlevels(proj_terms, mf_proj)

@@ -69,3 +69,15 @@ test_that("print on bpm_project result runs without error", {
   proj <- bpm_project(bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = flat()))
   expect_output(print(proj), "PM-Projected")
 })
+
+test_that("a projection onto a spline does not depend on who else is scored", {
+  fit <- bpm_fit(y ~ splines::ns(x1, 3) + x2, data = toy, family = "binomial")
+  for (f in list(~ splines::ns(x1, 3), ~ poly(x1, 2), ~ scale(x1) + x2)) {
+    p <- bpm_project(fit, formula = f, data = toy)
+    expect_equal(predict(p, toy[1:5, ]), predict(p, toy)[1:5])
+  }
+  # and it is the curve that was fitted
+  p <- bpm_project(fit, formula = ~ splines::ns(x1, 3), data = toy)
+  q <- suppressWarnings(glm(predict(fit, toy) ~ splines::ns(x1, 3), data = toy, family = binomial()))
+  expect_equal(predict(p, toy[1:5, ]), unname(predict(q, toy[1:5, ], type = "response")), tolerance = 1e-6)
+})
