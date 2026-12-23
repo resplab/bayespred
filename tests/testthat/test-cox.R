@@ -361,3 +361,15 @@ test_that("Sigma_plus matches survfit's Tsiatis standard error", {
   expect_equal(exp(eta), chaz, tolerance = 1e-8)
   expect_equal(se_ours, as.numeric(sf$std.chaz) / chaz, tolerance = 1e-6)
 })
+
+test_that("the baseline hazard follows the method for ties", {
+  z <- transform(dcox, time = ceiling(time / 2) * 2); nd <- z[1:4, ]
+  for (ti in c("breslow", "efron")) {
+    cx <- survival::coxph(Surv(time, status) ~ x1 + x2, z, ties = ti, model = TRUE)
+    s  <- summary(survival::survfit(cx, nd, ctype = if (ti == "efron") 2 else 1), times = HORIZON)
+    f  <- bpm_fit(Surv(time, status) ~ x1 + x2, z, family = "cox", prior = "flat", ties = ti)
+    u  <- predict(bpm_posterior(f, time = HORIZON), nd, type = "link", se.fit = TRUE)
+    expect_equal(exp(u$fit), as.numeric(s$cumhaz))
+    expect_equal(u$se.fit, as.numeric(s$std.chaz / s$cumhaz))
+  }
+})

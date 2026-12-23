@@ -37,6 +37,8 @@
   the new data gave wrong predictions. It is now an error.
 * Fix: `bpm_fit()` failed for a long term in the formula, and `predict()` gave a
   false warning if the outcome was a factor.
+* Fix: Cox models with `ties = "efron"` had too low risks, as the baseline hazard ignored
+  the method for ties.
 * Fix: `print()` no longer shows "Prior: Prior:", and `bpm_project()` objects
   show the user's call.
 

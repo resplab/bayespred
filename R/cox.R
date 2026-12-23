@@ -20,47 +20,62 @@
 # and the delta method on the log scale gives the block matrix assembled in
 # .cox_augment() below.
 
-# Breslow quantities at a single horizon. Returns H0, sigma^2_H and d_vec.
-# `obs_time` is the observed event/censoring time of each subject; `time` is the
-# prediction horizon at which the baseline is evaluated.
-.breslow_parts <- function(X, obs_time, status, beta, time) {
-  w   <- as.numeric(exp(X %*% beta))
-  ord <- order(obs_time)
-  ts  <- obs_time[ord]; ws <- w[ord]; sts <- status[ord]
-  Xs  <- X[ord, , drop = FALSE]
-
-  # Risk set for time t is {j : obs_time_j >= t}; with ts ascending these are the
-  # trailing entries, so reverse-cumulative sums give S0 and S1 at every row.
-  S0_at <- rev(cumsum(rev(ws)))
-  S1_at <- apply(Xs * ws, 2L, function(col) rev(cumsum(rev(col))))
-  if (is.null(dim(S1_at))) S1_at <- matrix(S1_at, ncol = ncol(X))
-
-  et <- unique(ts[sts == 1])
-  if (!length(et))
+# Risk-set sums of a Cox model at `beta`, one row for each term of the partial
+# likelihood: its event time `et`, the reciprocal `a` of the risk-set total, and the
+# weighted mean `xbar` of the predictors. With Efron's method the tied events of a
+# time leave the risk set one share at a time.
+.cox_sums <- function(X, obs_time, status, beta, ties = "breslow") {
+  if (!ties %in% c("breslow", "efron"))
+    stop("`ties` must be \"breslow\" or \"efron\".", call. = FALSE)
+  if (!any(status == 1))
     stop("No events in the data; the baseline hazard is not identified.",
          call. = FALSE)
-
+  w   <- as.numeric(exp(X %*% beta))
+  ord <- order(obs_time)
+  ts  <- obs_time[ord]; ws <- w[ord]; ev <- status[ord] == 1
+  Xw  <- X[ord, , drop = FALSE] * ws
+  # The risk set for time t is {j : obs_time_j >= t}; with ts ascending these are
+  # the trailing entries, so reverse-cumulative sums give the totals at every row.
+  back <- function(M) {
+    M[] <- apply(M, 2L, function(v) rev(cumsum(rev(v))))
+    M
+  }
+  et  <- unique(ts[ev])
   idx <- match(et, ts)                 # first row at each distinct event time
-  S0  <- S0_at[idx]
-  S1  <- S1_at[idx, , drop = FALSE]
-  dk  <- tabulate(match(ts[sts == 1], et), nbins = length(et))
+  dk  <- tabulate(match(ts[ev], et), nbins = length(et))
+  S0  <- rev(cumsum(rev(ws)))[idx]
+  S1  <- back(Xw)[idx, , drop = FALSE]
+  k   <- rep(seq_along(et), dk)
+  share <- if (ties == "efron") (sequence(dk) - 1) / dk[k] else 0
+  if (any(share > 0)) {
+    g   <- match(ts[ev], et)
+    D0  <- as.vector(rowsum(ws[ev], g))
+    D1  <- rowsum(Xw[ev, , drop = FALSE], g)
+    den <- S0[k] - share * D0[k]
+    num <- S1[k, , drop = FALSE] - share * D1[k, , drop = FALSE]
+  } else {
+    den <- S0[k]
+    num <- S1[k, , drop = FALSE]
+  }
+  list(et = et[k], a = 1 / den, xbar = unname(num) / den, share = share)
+}
 
-  keep <- et <= time
+# Baseline quantities at a single horizon: H0, sigma^2_H and d_vec, in the notation
+# above. `obs_time` is the observed event or censoring time of each subject; `time` is
+# the prediction horizon.
+.breslow_parts <- function(X, obs_time, status, beta, time, ties = "breslow") {
+  s    <- .cox_sums(X, obs_time, status, beta, ties)
+  keep <- s$et <= time
   if (!any(keep))
     stop("No events at or before time = ", format(time),
          "; log H0(time) is not defined.", call. = FALSE)
-  if (time > max(ts))
+  if (time > max(obs_time))
     warning("time = ", format(time), " exceeds the largest observed time (",
-            format(max(ts)), "); H0 is held flat beyond the last event.",
+            format(max(obs_time)), "); H0 is held flat beyond the last event.",
             call. = FALSE)
-
-  inc <- dk[keep] / S0[keep]
-  list(
-    H0    = sum(inc),
-    s2H   = sum(dk[keep] / S0[keep]^2),
-    d_vec = as.numeric(colSums(S1[keep, , drop = FALSE] *
-                                 (dk[keep] / S0[keep]^2)))
-  )
+  a <- s$a[keep]
+  list(H0 = sum(a), s2H = sum(a^2),
+       d_vec = as.numeric(colSums(s$xbar[keep, , drop = FALSE] * a)))
 }
 
 # Package a Cox fit as a bpm at horizon time.
@@ -69,7 +84,7 @@
 
   beta <- cox$coefficients
   V    <- cox$vcov
-  br   <- .breslow_parts(cox$X, cox$time, cox$status, beta, time)
+  br   <- .breslow_parts(cox$X, cox$time, cox$status, beta, time, cox$ties)
 
   H0 <- br$H0; d <- br$d_vec
   Vd <- as.numeric(V %*% d)
