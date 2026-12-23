@@ -81,3 +81,15 @@ test_that("a projection onto a spline does not depend on who else is scored", {
   q <- suppressWarnings(glm(predict(fit, toy) ~ splines::ns(x1, 3), data = toy, family = binomial()))
   expect_equal(predict(p, toy[1:5, ]), unname(predict(q, toy[1:5, ], type = "response")), tolerance = 1e-6)
 })
+
+test_that("types pm and pe copy the posterior mean and the point estimate", {
+  fit <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = "ridge")
+  Z   <- cbind(`(Intercept)` = 1, x1 = toy$x1)
+  f   <- function(p) suppressWarnings(glm.fit(Z, p, family = binomial())$coefficients)
+  expect_equal(coef(bpm_project(fit, ~ x1, data = toy)), f(predict(fit, toy)))
+  expect_equal(coef(bpm_project(fit, ~ x1, type = "pe", data = toy)),
+               f(predict(fit, toy, method = "pe")))
+  expect_equal(coef(bpm_project(fit, type = "pe")), coef(fit), tolerance = 1e-6)
+  expect_output(print(bpm_project(fit, type = "pe")), "^PE-Projected")
+  expect_error(bpm_project(fit, tpye = "pe"), "Unused argument")
+})

@@ -1,16 +1,22 @@
 #' Project a bpm_fit onto a simplified deployable model
 #'
-#' Unified entry point for all projection methods. Dispatches to the
-#' appropriate method based on `type`:
+#' Fits an equation to the risks of a model, used as soft labels. The risks are those that
+#' `type` names:
 #'
-#' * `"pm"` — posterior-mean projection: computes PM soft labels on the
-#'   development sample and regresses them onto a design matrix. The result is
-#'   a self-contained `bpm_proj_pm` object requiring only base R at deployment.
-#' * `"full"` — full Bayesian projection (not yet implemented).
+#' * `"pm"` — the posterior mean of each person's risk. Plugging the predictors into the
+#'   equation then gives the posterior mean, approximately, with nothing left to average.
+#'   With the predictors of the model itself this is called self-projection in Sadatsafavi
+#'   and Riley (2026).
+#' * `"pe"` — the risk at the point estimate. Useful with fewer predictors or another
+#'   `family`; otherwise the equation is that of the model.
+#' * `"full"` — the whole posterior, giving a new posterior with a covariance matrix. Not yet
+#'   available.
+#'
+#' The result for `"pm"` and `"pe"` is a self-contained equation that needs only base R for
+#' predictions. It has no intervals.
 #'
 #' @param object A `bpm_fit` object.
-#' @param type Character. Projection method. `"pm"` (default) for
-#'   posterior-mean projection; `"full"` is reserved for future use.
+#' @param type What to project: `"pm"` (default) or `"pe"`; `"full"` is reserved.
 #' @param formula Formula for the projection model. `NULL` (default) uses the
 #'   same formula as `object` (self-projection). A one- or two-sided formula
 #'   (LHS is ignored) overrides this, e.g. `~ age + sex`.
@@ -27,7 +33,7 @@
 #'   `$js_median` on the returned object.
 #' @param ... Currently unused.
 #'
-#' @return For `type = "pm"`, an object of class `"bpm_proj_pm"` with elements
+#' @return An object of class `"bpm_proj_pm"` with elements
 #'   `coefficients`, `terms`, `contrasts`, `xlevels`, `family`, `call`,
 #'   `kl_median`, and `js_median`.
 #' @seealso [predict.bpm_proj_pm()]
@@ -40,17 +46,21 @@
 #' proj
 #' predict(proj, newdata = d[1:5, ])
 #' @export
-bpm_project <- function(object, type = c("pm", "full"),
+bpm_project <- function(object, type = c("pm", "pe", "full"),
                        formula = NULL, data = NULL, family = NULL,
                        compute_divergence = TRUE, ...) {
+  .no_dots(..., .fn = "bpm_project")
+  if (inherits(type, "formula")) {        # bpm_project(fit, ~ x1)
+    formula <- type
+    type <- "pm"
+  }
   type <- match.arg(type)
   cl <- match.call()
-  out <- switch(type,
-    pm   = .bpm_proj_pm(object, formula = formula, data = data,
-                       family = family,
-                       compute_divergence = compute_divergence, ...),
-    full = stop('type = "full" projection is not yet implemented.', call. = FALSE)
-  )
+  if (type == "full")
+    stop('type = "full" projection is not yet implemented.', call. = FALSE)
+  out <- .bpm_proj_pm(object, formula = formula, data = data, family = family,
+                      compute_divergence = compute_divergence, type = type)
+  out$type <- type
   out$call <- cl   # show the user's bpm_project() call, not the internal helper's
   out
 }
@@ -92,8 +102,9 @@ bpm_project <- function(object, type = c("pm", "full"),
 # Internal PM projection implementation
 
 .bpm_proj_pm <- function(object, formula = NULL, data = NULL, family = NULL,
-                         compute_divergence = TRUE, ...) {
+                         compute_divergence = TRUE, type = "pm") {
   cl <- match.call()
+  label <- function(mu, sig) if (type == "pe") stats::plogis(mu) else .pm_quadrature(mu, sig)
 
   if (isTRUE(.is_cox(object)) || isTRUE(.is_survreg(object)))
     stop("Projection of a survival fit is not implemented.", call. = FALSE)
@@ -127,7 +138,7 @@ bpm_project <- function(object, type = c("pm", "full"),
     }
     mu  <- as.numeric(X_dev %*% post$coefficients)
     sig <- sqrt(pmax(as.numeric(rowSums((X_dev %*% post$vcov) * X_dev)), 0))
-    pm  <- .pm_quadrature(mu, sig)
+    pm  <- label(mu, sig)
     fit <- suppressWarnings(glm.fit(X_dev, pm, family = proj_family))
 
     div <- if (isTRUE(compute_divergence))
@@ -160,7 +171,7 @@ bpm_project <- function(object, type = c("pm", "full"),
 
     mu  <- as.numeric(X_dev %*% post$coefficients)
     sig <- sqrt(pmax(as.numeric(rowSums((X_dev %*% post$vcov) * X_dev)), 0))
-    pm  <- .pm_quadrature(mu, sig)
+    pm  <- label(mu, sig)
 
     if (length(formula) == 3L) formula <- formula[-2L]
     proj_terms     <- terms(formula, data = data)
@@ -252,7 +263,7 @@ coef.bpm_proj_pm <- function(object, ...) object$coefficients
 #' print(bpm_project(fit))
 #' @export
 print.bpm_proj_pm <- function(x, ...) {
-  cat("PM-Projected Prediction Model\n\n")
+  cat(if (identical(x$type, "pe")) "PE" else "PM", "-Projected Prediction Model\n\n", sep = "")
   cat("Call:\n"); print(x$call); cat("\n")
   cat("Coefficients:\n")
   print(round(x$coefficients, 4))

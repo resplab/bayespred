@@ -1,6 +1,21 @@
+# `approx` asks for a closed formula for the posterior mean. For the logit there is one,
+# MacKay's; method = "pm_mackay" is the older way to ask for it.
+.use_approx <- function(method, approx, link) {
+  if (is.null(approx) || identical(approx, FALSE)) return(method)
+  if (!isTRUE(approx) && !identical(approx, "mackay"))
+    stop("`approx` must be TRUE, FALSE or \"mackay\".", call. = FALSE)
+  if (method == "pe")
+    stop("`approx` is for the posterior mean (method = \"pm\").", call. = FALSE)
+  if (!identical(link, "logit"))
+    stop("There is no closed formula for this model.", call. = FALSE)
+  "pm_mackay"
+}
+
 # Internal: shared prediction core.
 # `posterior` is a bpm object; `X_new` is the already-built design matrix.
-.predict_bpm_core <- function(posterior, X_new, type, method, se.fit, interval) {
+.predict_bpm_core <- function(posterior, X_new, type, method, se.fit, interval,
+                              approx = FALSE) {
+  if (type == "response") method <- .use_approx(method, approx, posterior$family$link)
   beta    <- posterior$coefficients
   V       <- posterior$vcov
   fam     <- posterior$family
@@ -85,6 +100,9 @@
 #' @param type Character: `"response"` (default) or `"link"`.
 #' @param method Character: `"pm"` (default), `"pe"`, or `"pm_mackay"`.
 #'   Ignored when `type = "link"`.
+#' @param approx Compute the posterior mean by a closed formula instead of quadrature?
+#'   `TRUE` or `"mackay"`: that of MacKay (1992), for a logit link. The same as
+#'   `method = "pm_mackay"`.
 #' @param se.fit Logical (default `FALSE`). If `TRUE`, return a list with
 #'   `fit`, `se.fit`, and `residual.scale`, matching [stats::predict.glm()].
 #' @param interval `NULL` (default), `0` (SE only, no bounds), or a coverage
@@ -103,7 +121,7 @@
 #' d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
 #' m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f"))
 #' predict(m, newdata = d[1:5, ], method = "pm")         # posterior mean
-#' predict(m, newdata = d[1:5, ], method = "pm_mackay")  # MacKay approximation
+#' predict(m, newdata = d[1:5, ], approx = "mackay")     # posterior mean, MacKay
 #' predict(m, newdata = d[1:5, ], method = "pe")         # plug-in
 #' @export
 predict.bpm <- function(object, newdata,
@@ -111,6 +129,7 @@ predict.bpm <- function(object, newdata,
                         method     = c("pm", "pe", "pm_mackay"),
                         se.fit     = FALSE,
                         interval   = NULL,
+                        approx     = FALSE,
                         dispersion = NULL,
                         na.action  = na.pass,
                         ...) {
@@ -160,7 +179,7 @@ predict.bpm <- function(object, newdata,
     X_new <- X_new[, names(object$coefficients), drop = FALSE]
   }
 
-  .predict_bpm_core(object, X_new, type, method, se.fit, interval)
+  .predict_bpm_core(object, X_new, type, method, se.fit, interval, approx)
 }
 
 # ------------------------------------------------------------------------------
@@ -196,6 +215,9 @@ predict.bpm <- function(object, newdata,
 #'     `predict.glm(..., type = "response")`.}
 #'   \item{`"pm_mackay"`}{MacKay (1992) closed-form approximation to the PM.}
 #' }
+#' @param approx Compute the posterior mean by a closed formula instead of quadrature?
+#'   `TRUE` or `"mackay"`: that of MacKay (1992), for a logit link. The same as
+#'   `method = "pm_mackay"`.
 #' @param se.fit Logical. If `TRUE`, return a list with elements `fit`,
 #'   `se.fit`, and `residual.scale`, matching [stats::predict.glm()].
 #'   `se.fit` is on the same scale as `type`: for `"link"` it is
@@ -251,6 +273,7 @@ predict.bpm_fit <- function(object, newdata,
                         method     = c("pm", "pe", "pm_mackay"),
                         se.fit     = FALSE,
                         interval   = NULL,
+                        approx     = FALSE,
                         dispersion = NULL,
                         na.action  = na.pass,
                         ...) {
@@ -289,5 +312,5 @@ predict.bpm_fit <- function(object, newdata,
     X_new <- model.matrix(tt, mf_nd, contrasts.arg = post$contrasts)
   }
 
-  .predict_bpm_core(post, X_new, type, method, se.fit, interval)
+  .predict_bpm_core(post, X_new, type, method, se.fit, interval, approx)
 }

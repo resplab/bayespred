@@ -11,6 +11,7 @@
   method = c("pm", "pe", "pm_mackay"),
   se.fit = FALSE,
   interval = NULL,
+  approx = FALSE,
   dispersion = NULL,
   na.action = na.pass,
   ...
@@ -31,6 +32,10 @@ Ignored when \code{type = "link"}.}
 
 \item{interval}{\code{NULL} (default), \code{0} (SE only, no bounds), or a coverage
 probability in (0, 1). Cannot be combined with \code{se.fit = TRUE}.}
+
+\item{approx}{Compute the posterior mean by a closed formula instead of quadrature?
+\code{TRUE} or \code{"mackay"}: that of MacKay (1992), for a logit link. The same as
+\code{method = "pm_mackay"}.}
 
 \item{dispersion}{Ignored; included for \code{\link[stats:predict.glm]{stats::predict.glm()}} compatibility.}
 
@@ -58,7 +63,7 @@ d <- data.frame(x1 = rnorm(300), x2 = rnorm(300))
 d$y <- rbinom(300, 1, plogis(-1 + 0.8 * d$x1 - 0.5 * d$x2))
 m <- bpm_posterior(bpm_fit(y ~ x1 + x2, data = d, family = "binomial", prior = "log_f"))
 predict(m, newdata = d[1:5, ], method = "pm")         # posterior mean
-predict(m, newdata = d[1:5, ], method = "pm_mackay")  # MacKay approximation
+predict(m, newdata = d[1:5, ], approx = "mackay")     # posterior mean, MacKay
 predict(m, newdata = d[1:5, ], method = "pe")         # plug-in
 }
 \seealso{

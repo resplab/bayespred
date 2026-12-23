@@ -6,7 +6,7 @@
 \usage{
 bpm_project(
   object,
-  type = c("pm", "full"),
+  type = c("pm", "pe", "full"),
   formula = NULL,
   data = NULL,
   family = NULL,
@@ -17,8 +17,7 @@ bpm_project(
 \arguments{
 \item{object}{A \code{bpm_fit} object.}
 
-\item{type}{Character. Projection method. \code{"pm"} (default) for
-posterior-mean projection; \code{"full"} is reserved for future use.}
+\item{type}{What to project: \code{"pm"} (default) or \code{"pe"}; \code{"full"} is reserved.}
 
 \item{formula}{Formula for the projection model. \code{NULL} (default) uses the
 same formula as \code{object} (self-projection). A one- or two-sided formula
@@ -41,21 +40,28 @@ values on the development sample. These are stored as \verb{$kl_median} and
 \item{...}{Currently unused.}
 }
 \value{
-For \code{type = "pm"}, an object of class \code{"bpm_proj_pm"} with elements
+An object of class \code{"bpm_proj_pm"} with elements
 \code{coefficients}, \code{terms}, \code{contrasts}, \code{xlevels}, \code{family}, \code{call},
 \code{kl_median}, and \code{js_median}.
 }
 \description{
-Unified entry point for all projection methods. Dispatches to the
-appropriate method based on \code{type}:
+Fits an equation to the risks of a model, used as soft labels. The risks are those that
+\code{type} names:
 }
 \details{
 \itemize{
-\item \code{"pm"} — posterior-mean projection: computes PM soft labels on the
-development sample and regresses them onto a design matrix. The result is
-a self-contained \code{bpm_proj_pm} object requiring only base R at deployment.
-\item \code{"full"} — full Bayesian projection (not yet implemented).
+\item \code{"pm"} — the posterior mean of each person's risk. Plugging the predictors into the
+equation then gives the posterior mean, approximately, with nothing left to average.
+With the predictors of the model itself this is called self-projection in Sadatsafavi
+and Riley (2026).
+\item \code{"pe"} — the risk at the point estimate. Useful with fewer predictors or another
+\code{family}; otherwise the equation is that of the model.
+\item \code{"full"} — the whole posterior, giving a new posterior with a covariance matrix. Not yet
+available.
 }
+
+The result for \code{"pm"} and \code{"pe"} is a self-contained equation that needs only base R for
+predictions. It has no intervals.
 }
 \examples{
 set.seed(1)

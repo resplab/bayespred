@@ -11,6 +11,7 @@
   method = c("pm", "pe", "pm_mackay"),
   se.fit = FALSE,
   interval = NULL,
+  approx = FALSE,
   dispersion = NULL,
   na.action = na.pass,
   ...
@@ -51,6 +52,10 @@ approximation \eqn{\hat\mu(1-\hat\mu)\sqrt{x^\top V x}}. Default \code{FALSE}.}
 giving credible interval coverage (e.g. \code{0.95}). Intervals are computed on
 the linear-predictor scale (normal approximation) and back-transformed via
 \code{plogis} for \code{type = "response"}. Cannot be combined with \code{se.fit = TRUE}.}
+
+\item{approx}{Compute the posterior mean by a closed formula instead of quadrature?
+\code{TRUE} or \code{"mackay"}: that of MacKay (1992), for a logit link. The same as
+\code{method = "pm_mackay"}.}
 
 \item{dispersion}{Ignored. Included for compatibility with
 \code{\link[stats:predict.glm]{stats::predict.glm()}}; the binomial dispersion is always 1.}

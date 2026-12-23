@@ -179,3 +179,14 @@ test_that("predict without newdata errors when model = FALSE", {
   fit <- bpm_fit(y ~ x1, data = toy, family = "binomial", prior = bpm_prior("flat"), model = FALSE)
   expect_error(predict(fit), "newdata")
 })
+
+test_that("approx is another way to ask for MacKay's formula", {
+  fit <- bpm_fit(y ~ x1 + x2, data = toy, family = "binomial", prior = "ridge")
+  a <- predict(fit, new1, method = "pm_mackay")
+  expect_identical(predict(fit, new1, approx = "mackay"), a)
+  expect_identical(predict(fit, new1, approx = TRUE), a)
+  expect_identical(predict(bpm_posterior(fit), new1, approx = TRUE), a)
+  expect_identical(predict(fit, new1, approx = FALSE), predict(fit, new1))
+  expect_error(predict(fit, new1, method = "pe", approx = TRUE), "posterior mean")
+  expect_error(predict(fit, new1, approx = "other"), "must be")
+})

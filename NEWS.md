@@ -16,6 +16,9 @@
   * The default prior is now `"ridge"` (was log-F with `m = 2`): its
     strength is learned from the data, it does not depend on the scale of
     the predictors, and it extends to other model families.
+* `bpm_project(type = "pe")` projects the risk at the point estimate. `predict()` has
+  `approx`, for a closed formula for the posterior mean: `approx = "mackay"` is the same as
+  `method = "pm_mackay"`, which stays valid.
 * New: `bpm()` constructor for coefficients-only deployable objects, and
   `bpm_check()` to test compatibility between a model and new data.
 * New: Cox proportional hazards and parametric survival models (flat prior),
