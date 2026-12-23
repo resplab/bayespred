@@ -19,7 +19,7 @@
     stop("The predictors are collinear: ",
          paste(colnames(X)[q$pivot[-seq_len(q$rank)]], collapse = ", "),
          " can be worked out from the others. Remove it, or use a prior that ",
-         "shrinks, such as \"ridge\".", call. = FALSE)
+         "shrinks, such as \"log_f\".", call. = FALSE)
 }
 
 .fit_flat <- function(X, y, family) {
@@ -113,7 +113,9 @@
   Xs  <- scale(Xs_raw, center = ctr, scale = scl)
 
   if (any(scl == 0))
-    stop("Bayesian Ridge requires all predictors to have non-zero variance.")
+    stop("These predictors do not vary, or are categories that nobody has: ",
+         paste(names(scl)[scl == 0], collapse = ", "), ". Remove them, or use the ",
+         "\"log_f\" prior.", call. = FALSE)
 
   p        <- ncol(Xs)
   S        <- diag(p)

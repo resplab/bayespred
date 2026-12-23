@@ -178,7 +178,7 @@ bpm_likelihood.bpm_fit <- function(object, data = NULL, time = NULL, refit = FAL
     y <- .as_binary01(model.response(object$model))
   } else if (!is.null(data)) {
     tt <- delete.response(post$terms)
-    mf <- model.frame(tt, data, xlev = post$xlevels)
+    mf <- .new_frame(tt, data, xlev = post$xlevels)
     X  <- model.matrix(tt, mf, contrasts.arg = post$contrasts)
     y  <- .as_binary01(data[[as.character(object$formula[[2L]])]])
   } else {

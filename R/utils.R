@@ -110,9 +110,27 @@ NULL
   y
 }
 
+# Model frame of new data. A number in development that is now a category would give
+# a dummy variable in its place, and wrong risks without any warning.
+.new_frame <- function(tt, data, xlev, na.action = na.omit) {
+  mf  <- model.frame(tt, data, xlev = xlev, na.action = na.action)
+  was <- attr(tt, "dataClasses")
+  for (v in intersect(names(was), names(mf)))
+    if (was[[v]] %in% c("numeric", "logical") &&
+        (is.factor(mf[[v]]) || is.character(mf[[v]])))
+      stop("`", v, "` was a number when the model was developed but is ",
+           if (is.factor(mf[[v]])) "a factor" else "text", " in the new data.",
+           call. = FALSE)
+  mf
+}
+
 # Extract factor levels from a model frame (mirrors stats:::.getXlevels).
 .get_xlevels <- function(terms_obj, mf) {
-  vars <- vapply(attr(terms_obj, "variables"), deparse, "")[-1L]
+  # Named as model.frame() names its columns, also for long terms. The outcome is
+  # not a predictor, and predict() would complain that it is not in the new data.
+  vars <- vapply(as.list(attr(terms_obj, "variables"))[-1L], function(v)
+    paste(deparse(v, width.cutoff = 500L), collapse = " "), "")
+  if (attr(terms_obj, "response") > 0L) vars <- vars[-attr(terms_obj, "response")]
   xlev <- lapply(vars, function(v) {
     col <- mf[[v]]
     # model.matrix() turns text into a factor, so its levels must be kept too

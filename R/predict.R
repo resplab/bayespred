@@ -145,7 +145,7 @@ predict.bpm <- function(object, newdata,
          "Rebuild it with bpm(..., formula = ).", call. = FALSE)
 
   tt    <- delete.response(object$terms)
-  mf_nd <- model.frame(tt, newdata, xlev = object$xlevels, na.action = na.action)
+  mf_nd <- .new_frame(tt, newdata, xlev = object$xlevels, na.action = na.action)
   X_new <- model.matrix(tt, mf_nd, contrasts.arg = object$contrasts)
 
   # A coefficients-only object drops the intercept, but its design matrix must
@@ -284,7 +284,7 @@ predict.bpm_fit <- function(object, newdata,
                           contrasts.arg = post$contrasts)
   } else {
     tt    <- delete.response(post$terms)
-    mf_nd <- model.frame(tt, newdata, xlev = post$xlevels,
+    mf_nd <- .new_frame(tt, newdata, xlev = post$xlevels,
                          na.action = na.action)
     X_new <- model.matrix(tt, mf_nd, contrasts.arg = post$contrasts)
   }

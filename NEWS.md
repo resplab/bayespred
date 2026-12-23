@@ -33,6 +33,10 @@
 * `bpm_fit()` now stops where it silently ignored what it was given: an `offset()`
   in the formula, and unknown arguments such as `weights`. Collinear predictors
   under the flat and Jeffreys priors give a clear error.
+* Fix: a predictor that was a number in the development data but a factor or text in
+  the new data gave wrong predictions. It is now an error.
+* Fix: `bpm_fit()` failed for a long term in the formula, and `predict()` gave a
+  false warning if the outcome was a factor.
 * Fix: `print()` no longer shows "Prior: Prior:", and `bpm_project()` objects
   show the user's call.
 

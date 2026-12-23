@@ -53,3 +53,38 @@ test_that("messages name what the user knows", {
   V <- matrix(c(1e-8, 0, 8e-9, 1e-8), 2)
   expect_error(bpm_prior("mvnormal", c(a = 0, b = 0), V), "symmetric")
 })
+
+test_that("a number that becomes a category in new data is an error", {
+  d <- transform(toy, s = rep(1:2, length.out = n_toy))
+  f <- bpm_fit(y ~ x1 + s, data = d, family = "binomial")
+  p <- predict(f, d[1:4, ])
+  for (g in list(factor, as.character)) {
+    n <- transform(d[1:4, ], s = g(s))
+    for (m in list(f, bpm_posterior(f), bpm_project(f, compute_divergence = FALSE)))
+      expect_error(predict(m, n), "`s` was a number")
+  }
+  expect_equal(predict(f, transform(d[1:4, ], s = as.integer(s))), p)
+  expect_equal(predict(bpm_posterior(f), d[1:4, ]), p)
+  # a term that is a number, made from a category, is fine
+  h <- bpm_fit(y ~ x1 + I(as.numeric(as.character(s)) > 1), data = d, family = "binomial")
+  expect_equal(predict(h, transform(d[1:4, ], s = factor(s))), predict(h, d[1:4, ]))
+})
+
+test_that("long terms and factor outcomes give no trouble", {
+  d <- transform(toy, o = factor(y, labels = c("no", "yes")))
+  fm <- o ~ x1 + factor(grp, levels = c("A", "B"),
+                        labels = c("A rather long name for A", "A rather long name for B"))
+  f <- bpm_fit(fm, data = d, family = "binomial")
+  g <- bpm_fit(y ~ x1 + grp, data = d, family = "binomial")
+  expect_equal(unname(coef(f)), unname(coef(g)))
+  expect_no_warning(p <- predict(f, d[1:5, ]))
+  expect_equal(p, predict(g, d[1:5, ]))
+  expect_no_warning(predict(bpm_posterior(f), data.frame(x1 = 0, grp = "B")))
+})
+
+test_that("a category that nobody has is named", {
+  d <- transform(toy, grp = factor(grp, levels = c("A", "B", "C")))
+  expect_error(bpm_fit(y ~ grp, data = d, family = "binomial"), "grpC.*log_f")
+  expect_error(bpm_fit(y ~ grp, data = d, family = "binomial", prior = "flat"), "grpC.*log_f")
+  expect_no_error(bpm_fit(y ~ grp, data = d, family = "binomial", prior = "log_f"))
+})

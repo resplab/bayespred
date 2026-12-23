@@ -116,7 +116,7 @@ bpm_project <- function(object, type = c("pm", "full"),
                             contrasts.arg = post$contrasts)
     } else if (!is.null(data)) {
       tt    <- delete.response(post$terms)
-      mf    <- model.frame(tt, data, xlev = post$xlevels)
+      mf    <- .new_frame(tt, data, xlev = post$xlevels)
       X_dev <- model.matrix(tt, mf, contrasts.arg = post$contrasts)
     } else {
       stop(
@@ -155,7 +155,7 @@ bpm_project <- function(object, type = c("pm", "full"),
       stop("Supply `data` for custom projection.", call. = FALSE)
 
     tt_dev <- delete.response(post$terms)
-    mf_dev <- model.frame(tt_dev, data, xlev = post$xlevels)
+    mf_dev <- .new_frame(tt_dev, data, xlev = post$xlevels)
     X_dev  <- model.matrix(tt_dev, mf_dev, contrasts.arg = post$contrasts)
 
     mu  <- as.numeric(X_dev %*% post$coefficients)
@@ -220,7 +220,7 @@ predict.bpm_proj_pm <- function(object, newdata,
                                na.action = na.pass, ...) {
   type <- match.arg(type)
   tt   <- delete.response(object$terms)
-  mf   <- model.frame(tt, newdata, xlev = object$xlevels, na.action = na.action)
+  mf   <- .new_frame(tt, newdata, xlev = object$xlevels, na.action = na.action)
   X    <- model.matrix(tt, mf, contrasts.arg = object$contrasts)
   eta  <- as.numeric(X %*% object$coefficients)
   if (type == "link") return(eta)
