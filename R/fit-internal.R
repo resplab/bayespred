@@ -35,8 +35,19 @@
 
 .fit_jeffreys <- function(X, y, family) {
   .check_collinear(X)
-  fit <- brglm2::brglm_fit(X, y, family = family,
-                           control = brglm2::brglmControl(type = "AS_mean"))
+  # Start from zero. brglm2's own starting values are near the maximum likelihood
+  # estimates, which are infinite under separation, and from there it can run off.
+  # Smaller steps are a second try.
+  for (step in c(1, 0.2)) {
+    fit <- withCallingHandlers(
+      brglm2::brglm_fit(X, y, family = family, start = rep(0, ncol(X)),
+                        control = brglm2::brglmControl(type = "AS_mean", slowit = step,
+                                                       maxit = 1000)),
+      # The caller warns, if both tries fail
+      warning = function(w) if (grepl("did not converge", conditionMessage(w), fixed = TRUE))
+        invokeRestart("muffleWarning"))
+    if (isTRUE(fit$converged)) break
+  }
   list(
     coefficients = fit$coefficients,
     vcov         = .vcov_from_fit(fit, colnames(X)),

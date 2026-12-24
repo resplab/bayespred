@@ -68,6 +68,9 @@
   `vcov` are `NULL` with a warning.
 * `bpm_likelihood(refit = TRUE)` restores the previous behaviour: an unpenalised
   refit returning the MLE and inverse observed information.
+* Logistic regression with the Jeffreys prior is now right when a category has only events, or
+  none. The fit could run off there, with a coefficient of 1e13 and risks off by up to 0.25. It
+  gave the warning "Model did not converge".
 
 # bayespred 0.1.0
 

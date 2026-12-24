@@ -130,3 +130,31 @@ test_that("a factor response with more than two levels is an error", {
   expect_error(bpm_fit(y3 ~ x1, data = d, family = "binomial", prior = "flat"),
                "two levels")
 })
+
+test_that("jeffreys prior: a category in which everyone has the event", {
+  # Separation, which this prior is chosen for. From its own starting values
+  # brglm2 ran off here: a coefficient of 1e13 instead of about 2.
+  sep <- function(seed, n = 300) {
+    set.seed(seed)
+    d <- data.frame(age = rnorm(n, 72, 11), sbp = rnorm(n, 160, 27),
+                    group = rep(c("a", "b", "c"), c(n - 86, 80, 6)))
+    d$y <- rbinom(n, 1, plogis(-3.5 + 0.05 * d$age + 1.5 * (d$group == "b")))
+    d$y[d$group == "c"] <- 1
+    d
+  }
+  for (s in 1:5) {
+    d <- sep(s)
+    expect_no_warning(f <- bpm_fit(y ~ age + sbp + group, data = d, family = "binomial",
+                              prior = bpm_prior("jeffreys")))
+    b <- f$posterior$coefficients
+    expect_lt(max(abs(b[-1L])), 6)
+    # The adjusted score (Firth 1993) is zero at the estimate
+    X <- model.matrix(~ age + sbp + group, d)
+    p <- plogis(drop(X %*% b)); w <- p * (1 - p)
+    V <- solve(crossprod(X * sqrt(w)))
+    h <- rowSums((X %*% V) * X) * w
+    U <- crossprod(X, d$y - p + h * (0.5 - p))
+    expect_lt(sqrt(drop(crossprod(U, V %*% U))), 1e-4)
+    expect_equal(unname(f$posterior$vcov), unname(V), tolerance = 1e-4)
+  }
+})

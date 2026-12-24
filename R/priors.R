@@ -28,6 +28,7 @@
 #' @section Jeffreys:
 #' Fitted with `brglm2::brglm_fit()` and `type = "AS_mean"`, the mean bias-reducing
 #' adjusted scores (Firth 1993; Kosmidis and Firth 2021).
+#' The estimates stay finite when a category has only events, or none.
 #'
 #' @section Multivariate normal:
 #' \eqn{\beta \sim N(\mu, \Sigma)} on all coefficients, intercept included. Intended

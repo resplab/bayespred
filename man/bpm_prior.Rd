@@ -51,6 +51,7 @@ shrinks more. The approximate 95\% prior interval for an odds ratio is 1/648 to
 
 Fitted with \code{brglm2::brglm_fit()} and \code{type = "AS_mean"}, the mean bias-reducing
 adjusted scores (Firth 1993; Kosmidis and Firth 2021).
+The estimates stay finite when a category has only events, or none.
 }
 
 \section{Multivariate normal}{
