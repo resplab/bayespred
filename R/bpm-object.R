@@ -18,7 +18,10 @@
 #'   semi-definite, with dimension matching `length(coefficients)`. If it has
 #'   dimnames they must agree with `names(coefficients)`.
 #' @param formula One-sided or two-sided model formula, used to derive `terms`.
-#'   Optional; see Details.
+#'   Optional; see Details. Terms that depend on the data, such as `ns(x, 3)`, `poly(x, 2)` or
+#'   `scale(x)`, must have their constants written in, e.g.
+#'   `ns(x, knots = c(50, 60), Boundary.knots = c(30, 80))`. Otherwise they would be worked out again
+#'   from whoever is predicted. A [bpm_posterior()] has these constants.
 #' @param family `binomial()` with a logit, cloglog or probit link; or `NULL` for
 #'   coefficients without an absolute risk.
 #' @param contrasts Optional named list of contrasts, as stored on a fitted
@@ -98,6 +101,7 @@ bpm <- function(coefficients, vcov,
     if (!inherits(formula, "formula"))
       stop("`formula` must be a formula.", call. = FALSE)
     terms_obj <- .strip_env(terms(formula))
+    .check_basis(terms_obj)
   }
 
   # family = NULL means no link, hence no absolute risk: a coefficients-only
@@ -114,4 +118,33 @@ bpm <- function(coefficients, vcov,
     ),
     class = if (is.null(family)) c("bpm_lp", "bpm") else "bpm"
   )
+}
+
+# Splines and the like without their constants would be computed anew from the new data. The
+# terms of a fitted model have them, as `predvars`.
+.check_basis <- function(tt) {
+  if (!is.null(attr(tt, "predvars"))) return(invisible())
+  number <- function(e) !is.null(e) && !identical(e, TRUE)
+  walk <- function(e) {
+    if (!is.call(e)) return()
+    f <- e[[1L]]
+    f <- if (is.call(f) && deparse1(f[[1L]]) %in% c("::", ":::")) as.character(f[[3L]]) else
+      if (is.name(f)) as.character(f) else ""
+    a  <- as.list(e)[-1L]
+    ok <- switch(f,
+      ns = , bs = all(c("knots", "Boundary.knots") %in% names(a)),
+      poly = isTRUE(a$raw) || !is.null(a$coefs),
+      scale = {
+        a <- as.list(match.call(function(x, center = TRUE, scale = TRUE) NULL, e))
+        (number(a$center)) && (number(a$scale))
+      }, TRUE)
+    if (!ok)
+      stop("`", deparse1(e), "` depends on the data the model was developed on. Write its constants ",
+           "in the formula, ", switch(f, ns = , bs = "`knots` and `Boundary.knots`", poly =
+             "or use raw = TRUE", scale = "`center` and `scale`"),
+           ", with the coefficients named to match; or share the result of bpm_posterior(), which ",
+           "has them.", call. = FALSE)
+    for (k in a) walk(k)
+  }
+  for (v in as.list(attr(tt, "variables"))[-1L]) walk(v)
 }

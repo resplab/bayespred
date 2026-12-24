@@ -82,3 +82,22 @@ test_that("0/1 and FALSE/TRUE mean the same in new data", {
   expect_equal(unname(predict(b, d)), p)
   expect_error(predict(a, transform(n, ob = 2)), "`ob` was TRUE/FALSE")
 })
+
+test_that("splines and the like need their constants", {
+  set.seed(5)
+  d <- data.frame(x = rnorm(300))
+  d$y <- rbinom(300, 1, plogis(d$x))
+  post <- bpm_posterior(bpm_fit(y ~ splines::ns(x, 3), d, "binomial"))
+  b <- coef(post)
+  V <- vcov(post)
+  for (f in list(~ splines::ns(x, 3), ~ poly(x, 3), ~ scale(x), ~ log(splines::bs(x, knots = 0))))
+    expect_error(bpm(b, V, formula = f), "depends on the data")
+  n <- d[1:3, , drop = FALSE]
+  expect_equal(predict(bpm(b, V, formula = post$terms), n), predict(post, n))
+  s <- splines::ns(d$x, 3)
+  fixed <- eval(substitute(~ splines::ns(x, knots = K, Boundary.knots = B),
+                           list(K = unname(attr(s, "knots")), B = attr(s, "Boundary.knots"))))
+  names(b)[-1] <- paste0(attr(terms(fixed), "term.labels"), 1:3)
+  expect_equal(predict(bpm(b, unname(V), formula = fixed), n), predict(post, n))
+  expect_s3_class(bpm(c("(Intercept)" = 0, "scale(x, 1, 2)" = 1), diag(2), formula = ~ scale(x, 1, 2)), "bpm")
+})

@@ -24,7 +24,10 @@ semi-definite, with dimension matching \code{length(coefficients)}. If it has
 dimnames they must agree with \code{names(coefficients)}.}
 
 \item{formula}{One-sided or two-sided model formula, used to derive \code{terms}.
-Optional; see Details.}
+Optional; see Details. Terms that depend on the data, such as \code{ns(x, 3)}, \code{poly(x, 2)} or
+\code{scale(x)}, must have their constants written in, e.g.
+\code{ns(x, knots = c(50, 60), Boundary.knots = c(30, 80))}. Otherwise they would be worked out again
+from whoever is predicted. A \code{\link[=bpm_posterior]{bpm_posterior()}} has these constants.}
 
 \item{family}{\code{binomial()} with a logit, cloglog or probit link; or \code{NULL} for
 coefficients without an absolute risk.}

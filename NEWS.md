@@ -27,6 +27,8 @@
   mode (previously evaluated one IRLS step before convergence).
 * Fix: `predict()` matches the coefficients given to `bpm()` to the predictors by name. Coefficients
   in another order than the formula gave wrong risks without a message.
+* Fix: `bpm()` refuses terms such as `ns(x, 3)`, `poly(x, 2)` and `scale(x)` without their constants.
+  They were worked out again from the new data, which gave wrong risks without a message.
 * Fix: a predictor that was TRUE/FALSE in development can be 0/1 in new data, and the reverse.
 * Fix: predictions with a predictor stored as text (rather than a factor)
   could be wrong, or fail for a single patient. Its categories are now kept
