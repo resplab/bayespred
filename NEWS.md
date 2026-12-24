@@ -25,6 +25,9 @@
   with predictions at a stated time horizon.
 * Fix: the log-F covariance is now the Laplace covariance at the converged
   mode (previously evaluated one IRLS step before convergence).
+* Fix: `predict()` matches the coefficients given to `bpm()` to the predictors by name. Coefficients
+  in another order than the formula gave wrong risks without a message.
+* Fix: a predictor that was TRUE/FALSE in development can be 0/1 in new data, and the reverse.
 * Fix: predictions with a predictor stored as text (rather than a factor)
   could be wrong, or fail for a single patient. Its categories are now kept
   with the model, and an unseen category is an error.

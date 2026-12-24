@@ -11,12 +11,27 @@
   "pm_mackay"
 }
 
+# The columns in the order of the coefficients, which published ones may have changed.
+.match_columns <- function(X, nm) {
+  has <- colnames(X)
+  if (is.null(nm) || is.null(has) || identical(nm, has)) return(X)
+  extra <- setdiff(nm, has)
+  gone  <- setdiff(has, nm)
+  if (length(extra) || length(gone))
+    stop("The coefficients do not match the predictors.",
+         if (length(extra)) paste0(" No predictor for: ", paste(extra, collapse = ", "), "."),
+         if (length(gone)) paste0(" No coefficient for: ", paste(gone, collapse = ", "), "."),
+         " For a factor, `xlevels` in bpm() sets the order of its categories.", call. = FALSE)
+  X[, nm, drop = FALSE]
+}
+
 # Internal: shared prediction core.
 # `posterior` is a bpm object; `X_new` is the already-built design matrix.
 .predict_bpm_core <- function(posterior, X_new, type, method, se.fit, interval,
                               approx = FALSE) {
   if (type == "response") method <- .use_approx(method, approx, posterior$family$link)
   beta    <- posterior$coefficients
+  X_new   <- .match_columns(X_new, names(beta))
   V       <- posterior$vcov
   fam     <- posterior$family
   linkinv <- fam$linkinv

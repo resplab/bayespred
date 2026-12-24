@@ -13,7 +13,7 @@
 #'
 #' @param coefficients Named numeric vector of coefficients. Names must match
 #'   the column names the design matrix will produce, including
-#'   `"(Intercept)"` where applicable.
+#'   `"(Intercept)"` where applicable. They can be in any order.
 #' @param vcov Covariance matrix of `coefficients`: square, symmetric, positive
 #'   semi-definite, with dimension matching `length(coefficients)`. If it has
 #'   dimnames they must agree with `names(coefficients)`.

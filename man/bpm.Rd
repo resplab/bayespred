@@ -17,7 +17,7 @@ bpm(
 \arguments{
 \item{coefficients}{Named numeric vector of coefficients. Names must match
 the column names the design matrix will produce, including
-\code{"(Intercept)"} where applicable.}
+\code{"(Intercept)"} where applicable. They can be in any order.}
 
 \item{vcov}{Covariance matrix of \code{coefficients}: square, symmetric, positive
 semi-definite, with dimension matching \code{length(coefficients)}. If it has

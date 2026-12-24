@@ -115,12 +115,21 @@ NULL
 .new_frame <- function(tt, data, xlev, na.action = na.omit) {
   mf  <- model.frame(tt, data, xlev = xlev, na.action = na.action)
   was <- attr(tt, "dataClasses")
-  for (v in intersect(names(was), names(mf)))
+  for (v in intersect(names(was), names(mf))) {
     if (was[[v]] %in% c("numeric", "logical") &&
         (is.factor(mf[[v]]) || is.character(mf[[v]])))
       stop("`", v, "` was a number when the model was developed but is ",
            if (is.factor(mf[[v]])) "a factor" else "text", " in the new data.",
            call. = FALSE)
+    # 0/1 and FALSE/TRUE mean the same
+    if (was[[v]] == "numeric" && is.logical(mf[[v]])) mf[[v]] <- as.numeric(mf[[v]])
+    if (was[[v]] == "logical" && is.numeric(mf[[v]])) {
+      if (!all(mf[[v]] %in% c(0, 1, NA)))
+        stop("`", v, "` was TRUE/FALSE when the model was developed but has other numbers than ",
+             "0 and 1 in the new data.", call. = FALSE)
+      mf[[v]] <- mf[[v]] == 1
+    }
+  }
   mf
 }
 

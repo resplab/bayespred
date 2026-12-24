@@ -48,3 +48,37 @@ test_that("bpm() accepts a positive semi-definite (singular) vcov", {
   dimnames(Vs) <- list(names(b), names(b))
   expect_no_error(bpm(b, Vs))
 })
+
+test_that("published coefficients are matched to the predictors by name", {
+  set.seed(3)
+  d <- data.frame(x1 = rnorm(20), x2 = rnorm(20), sex = factor(rep(c("male", "female"), 10),
+                                                               levels = c("male", "female")))
+  b <- c("(Intercept)" = -1, x1 = 1, x2 = 0.5)
+  V <- crossprod(matrix(c(3, 1, 0, 0, 2, 1, 1, 0, 1), 3)) / 100
+  o <- c(3, 1, 2)
+  m <- bpm(b, V, formula = ~ x1 + x2)
+  s <- bpm(b[o], V[o, o], formula = ~ x1 + x2)
+  expect_equal(predict(s, d, method = "pe"), predict(m, d, method = "pe"))
+  expect_equal(predict(s, d, interval = 0.9), predict(m, d, interval = 0.9))
+  expect_equal(predict(s, d, type = "link", se.fit = TRUE), predict(m, d, type = "link", se.fit = TRUE))
+  expect_equal(unname(predict(s, d, method = "pe")), plogis(-1 + d$x1 + 0.5 * d$x2))
+  # a coefficient for another category than the one in the design matrix
+  k <- c("(Intercept)" = -1, sexmale = 1)
+  expect_error(predict(bpm(k, diag(0.01, 2), formula = ~ sex), d),
+               "No predictor for: sexmale. No coefficient for: sexfemale")
+  g <- bpm(k, diag(0.01, 2), formula = ~ sex, xlevels = list(sex = c("female", "male")))
+  expect_equal(unname(predict(g, d, method = "pe"))[1:2], plogis(c(0, -1)))
+})
+
+test_that("0/1 and FALSE/TRUE mean the same in new data", {
+  set.seed(4)
+  d <- data.frame(x = rnorm(200), ob = rep(c(TRUE, FALSE), 100))
+  d$y <- rbinom(200, 1, plogis(d$x + d$ob))
+  n <- transform(d, ob = as.numeric(ob))
+  a <- bpm_fit(y ~ x + ob, d, "binomial", prior = "flat")
+  b <- bpm_fit(y ~ x + ob, n, "binomial", prior = "flat")
+  p <- unname(predict(a, d))
+  expect_equal(unname(predict(a, n)), p)
+  expect_equal(unname(predict(b, d)), p)
+  expect_error(predict(a, transform(n, ob = 2)), "`ob` was TRUE/FALSE")
+})
